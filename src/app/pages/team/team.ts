@@ -1,0 +1,546 @@
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { forkJoin } from 'rxjs';
+import { AccountApi } from '../../core/account-api';
+import { Invitation, Member, Role, STAFF_USERNAME_RE, SubscriptionDetail, passwordProblem } from '../../core/account-models';
+import { AuthService } from '../../core/auth.service';
+import { RoleName } from '../../core/models';
+import { DialogService } from '../../shared/dialog';
+import { Icon } from '../../shared/icon';
+import { PasswordToggle } from '../../shared/password-toggle';
+import { flagInvalid } from '../../shared/invalid';
+import { Modal } from '../../shared/modal';
+import { ToastService } from '../../shared/toast';
+import { WriteGuard } from '../../shared/write-guard';
+
+type Editor =
+  | { kind: 'staff' }
+  | { kind: 'invite' }
+  | { kind: 'edit'; member: Member }
+  | { kind: 'password'; member: Member };
+
+const ROLE_HELP: Record<RoleName, string> = {
+  Propietario: 'Todo, incluido el plan.',
+  Administrador: 'Todo menos el plan: productos, precios, reportes, ajustes y cajeros.',
+  Cajero: 'Vender, caja, clientes y cobrar fiado.',
+};
+
+/** Usuarios del negocio: empleados sin email (usuario@negocio) e invitaciones por mail. */
+@Component({
+  selector: 'app-team',
+  imports: [WriteGuard, FormsModule, DatePipe, NgTemplateOutlet, RouterLink, Icon, Modal, PasswordToggle],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: `
+    .page { max-width: 980px; }
+    .usage { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 14px 16px; }
+    .usage .bar { flex: 1 1 200px; height: 8px; border-radius: 99px; background: var(--surface-2); border: 1px solid var(--line); overflow: hidden; }
+    .usage .bar span { display: block; height: 100%; background: var(--primary); }
+    .usage .bar span.full { background: var(--warn); }
+    .who { display: flex; flex-direction: column; }
+    .who .name { font-weight: 600; }
+    .actions { display: flex; gap: 4px; justify-content: flex-end; }
+    .roles { display: flex; flex-direction: column; gap: 8px; }
+    .role-opt { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius); cursor: pointer; }
+    .role-opt.active { border-color: var(--primary); background: var(--primary-soft); }
+    .role-opt input { margin-top: 3px; }
+    .branches { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+    .login-preview { font-family: ui-monospace, Consolas, monospace; }
+    /* Usuario + "@código" pegado: la etiqueta mide lo que el código (hasta 45%), el campo ocupa el resto. */
+    .user-group { display: flex; align-items: stretch; }
+    .user-group .input { flex: 1 1 0; min-width: 0; border-top-right-radius: 0; border-bottom-right-radius: 0; }
+    .user-group .input:focus { position: relative; z-index: 1; }
+    .user-code {
+      flex: 0 0 auto; max-width: 45%; display: block; line-height: 38px; padding: 0 12px;
+      border: 1px solid var(--line-strong); border-left: 0; border-radius: 0 var(--radius) var(--radius) 0;
+      background: var(--surface-2); color: var(--muted, inherit); font-family: ui-monospace, Consolas, monospace;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    h2 { margin-bottom: 4px; }
+    tr.off td { opacity: 0.55; }
+  `,
+  template: `
+    <div class="page stack">
+      <div class="page-head">
+        <h1>Equipo</h1>
+        <div class="row">
+          @if (inviteByEmail) {
+            <button appWrite type="button" class="btn" (click)="open({ kind: 'invite' })"><app-icon name="user" [size]="18" /> Invitar por email</button>
+          }
+          <button appWrite type="button" class="btn btn-primary" (click)="open({ kind: 'staff' })"><app-icon name="plus" [size]="18" /> Nuevo usuario</button>
+        </div>
+      </div>
+
+      @if (sub(); as s) {
+        <div class="card usage">
+          <span><strong>{{ s.usage.users }} de {{ s.maxUsers }}</strong> usuarios del plan {{ s.plan.name }}</span>
+          <span class="bar"><span [class.full]="s.usage.users >= s.maxUsers" [style.width.%]="(100 * s.usage.users) / (s.maxUsers || 1)"></span></span>
+          <span class="small muted">Cuentan el dueño, los usuarios activos y las invitaciones pendientes.</span>
+          @if (s.usage.users >= s.maxUsers) {
+            <a routerLink="/plan" class="btn btn-sm">Ampliar el plan</a>
+          }
+        </div>
+      }
+
+      <section class="card">
+        <div class="card-pad">
+          <h2>Usuarios</h2>
+          <p class="small muted">
+            Cada usuario entra con <strong>usuario&#64;{{ auth.business()?.code }}</strong> y la contraseña que le armás acá. Desactivar a alguien le corta el acceso al instante.
+          </p>
+        </div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Nombre</th>
+                <th>Ingresa con</th>
+                <th>Rol</th>
+                @if (hasBranches()) {
+                  <th>Sucursales</th>
+                }
+                <th>Estado</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (m of members(); track m.id) {
+                <tr [class.off]="!m.isActive">
+                  <td>
+                    <div class="who">
+                      <span class="name">{{ m.firstName }} {{ m.lastName }}</span>
+                      @if (m.id === auth.account()?.id) {
+                        <span class="small muted">Vos</span>
+                      }
+                    </div>
+                  </td>
+                  <td class="small">{{ m.login }}</td>
+                  <td>
+                    <span class="chip" [class.chip-primary]="m.role.name !== 'Cajero'">{{ m.isOwner ? 'Dueño' : m.role.name }}</span>
+                  </td>
+                  @if (hasBranches()) {
+                    <td class="small">{{ branchNames(m) }}</td>
+                  }
+                  <td>
+                    @if (!m.isActive) {
+                      <span class="chip">Desactivado</span>
+                    } @else if (m.isLocked) {
+                      <span class="chip chip-warn" title="Muchos intentos fallidos: se desbloquea solo en 15 minutos">Bloqueado</span>
+                    } @else {
+                      <span class="chip chip-success">Activo</span>
+                    }
+                  </td>
+                  <td>
+                    @if (canManage(m)) {
+                      <div class="actions">
+                        <button appWrite type="button" class="btn btn-ghost btn-icon btn-sm" (click)="open({ kind: 'edit', member: m })" title="Editar"><app-icon name="edit" [size]="16" /></button>
+                        @if (m.type === 'staff') {
+                          <button appWrite type="button" class="btn btn-ghost btn-icon btn-sm" (click)="open({ kind: 'password', member: m })" title="Cambiar contraseña">
+                            <app-icon name="lock" [size]="16" />
+                          </button>
+                        }
+                        <button appWrite type="button" class="btn btn-ghost btn-icon btn-sm" (click)="remove(m)" title="Quitar del negocio"><app-icon name="trash" [size]="16" /></button>
+                      </div>
+                    }
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="6"><div class="empty">Cargando…</div></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      @if (invitations().length) {
+        <section class="card">
+          <div class="card-pad">
+            <h2>Invitaciones pendientes</h2>
+            <p class="small muted">El link del mail vence a los 7 días. Mientras tanto ocupan un lugar del plan.</p>
+          </div>
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th>Email</th>
+                  <th>Rol</th>
+                  <th>Vence</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (i of invitations(); track i.id) {
+                  <tr>
+                    <td>{{ i.email }}</td>
+                    <td><span class="chip">{{ i.role.name }}</span></td>
+                    <td class="small">{{ i.expiresAt | date: 'dd/MM HH:mm' }}</td>
+                    <td class="right">
+                      @if (assignable(i.role.name)) {
+                        <button appWrite type="button" class="btn btn-ghost btn-sm" (click)="revoke(i)"><app-icon name="x" [size]="16" /> Cancelar</button>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      }
+    </div>
+
+    @if (editor(); as e) {
+      @switch (e.kind) {
+        @case ('staff') {
+          <app-modal title="Nuevo usuario" [width]="540" (closed)="close()">
+            <form id="staff-form" class="stack" (ngSubmit)="saveStaff()">
+              <div class="grid-2">
+                <div class="field">
+                  <label for="st-first">Nombre</label>
+                  <input id="st-first" name="first" class="input" [(ngModel)]="form.firstName" (ngModelChange)="suggestUser()" autofocus />
+                </div>
+                <div class="field">
+                  <label for="st-last">Apellido</label>
+                  <input id="st-last" name="last" class="input" [(ngModel)]="form.lastName" (ngModelChange)="suggestUser()" />
+                </div>
+              </div>
+              <div class="field">
+                <label for="st-user">Usuario</label>
+                <div class="user-group">
+                  <input id="st-user" name="user" class="input" [(ngModel)]="form.userName" (ngModelChange)="userTouched = true" autocapitalize="none" spellcheck="false" placeholder="usuario" />
+                  <span class="user-code" [title]="'Código del negocio: ' + auth.business()?.code">&#64;{{ auth.business()?.code }}</span>
+                </div>
+                <span class="hint small muted">
+                  Para entrar escribí todo junto: <strong class="login-preview">{{ form.userName || 'usuario' }}&#64;{{ auth.business()?.code }}</strong>
+                </span>
+              </div>
+              <div class="field">
+                <label for="st-pass">Contraseña</label>
+                <input id="st-pass" name="pass" class="input" type="password" passwordShown [(ngModel)]="form.password" autocomplete="new-password" spellcheck="false" />
+                <span class="small muted">Al menos 8 caracteres, con mayúscula, minúscula, número y símbolo. Pasásela a tu empleado.</span>
+              </div>
+              <ng-container *ngTemplateOutlet="roleAndBranches" />
+            </form>
+            <div modal-footer>
+              <button type="button" class="btn" (click)="close()">Cancelar</button>
+              <button appWrite type="submit" form="staff-form" class="btn btn-primary" [disabled]="busy()">Crear</button>
+            </div>
+          </app-modal>
+        }
+        @case ('invite') {
+          <app-modal title="Invitar por email" [width]="520" (closed)="close()">
+            <form id="inv-form" class="stack" (ngSubmit)="saveInvite()">
+              <p class="small muted">Le llega un mail con un link. Si no tiene cuenta, la crea en un minuto; si ya tiene, se suma a este negocio.</p>
+              <div class="field">
+                <label for="inv-email">Email</label>
+                <input id="inv-email" name="email" class="input" type="email" [(ngModel)]="form.email" autofocus />
+              </div>
+              <ng-container *ngTemplateOutlet="roleOnly" />
+            </form>
+            <div modal-footer>
+              <button type="button" class="btn" (click)="close()">Cancelar</button>
+              <button appWrite type="submit" form="inv-form" class="btn btn-primary" [disabled]="busy()">Mandar invitación</button>
+            </div>
+          </app-modal>
+        }
+        @case ('edit') {
+          <app-modal [title]="'Editar a ' + e.member.firstName" [width]="540" (closed)="close()">
+            <form id="edit-form" class="stack" (ngSubmit)="saveEdit(e.member)">
+              @if (e.member.type === 'staff') {
+                <div class="grid-2">
+                  <div class="field">
+                    <label for="ed-first">Nombre</label>
+                    <input id="ed-first" name="first" class="input" [(ngModel)]="form.firstName" />
+                  </div>
+                  <div class="field">
+                    <label for="ed-last">Apellido</label>
+                    <input id="ed-last" name="last" class="input" [(ngModel)]="form.lastName" />
+                  </div>
+                </div>
+              }
+              <ng-container *ngTemplateOutlet="roleAndBranches" />
+              <label class="check">
+                <input type="checkbox" name="active" [(ngModel)]="form.isActive" />
+                <span>Puede entrar a este negocio</span>
+              </label>
+            </form>
+            <div modal-footer>
+              <button type="button" class="btn" (click)="close()">Cancelar</button>
+              <button appWrite type="submit" form="edit-form" class="btn btn-primary" [disabled]="busy()">Guardar</button>
+            </div>
+          </app-modal>
+        }
+        @case ('password') {
+          <app-modal [title]="'Contraseña de ' + e.member.firstName" [width]="460" (closed)="close()">
+            <form id="pw-form" class="stack" (ngSubmit)="savePassword(e.member)">
+              <div class="field">
+                <label for="pw-new">Contraseña nueva</label>
+                <input id="pw-new" name="pass" class="input" type="password" passwordShown [(ngModel)]="form.password" autocomplete="new-password" spellcheck="false" autofocus />
+                <span class="small muted">Se cierran sus sesiones abiertas. Entra con {{ e.member.login }}.</span>
+              </div>
+            </form>
+            <div modal-footer>
+              <button type="button" class="btn" (click)="close()">Cancelar</button>
+              <button appWrite type="submit" form="pw-form" class="btn btn-primary" [disabled]="busy()">Guardar</button>
+            </div>
+          </app-modal>
+        }
+      }
+    }
+
+    <ng-template #roleOnly>
+      <div class="field">
+        <span class="label">Rol</span>
+        <div class="roles">
+          @for (r of assignableRoles(); track r.id) {
+            <label class="role-opt" [class.active]="form.roleId === r.id">
+              <input type="radio" name="role" [value]="r.id" [(ngModel)]="form.roleId" />
+              <span>
+                <strong>{{ r.name }}</strong>
+                <span class="small muted" style="display: block">{{ roleHelp(r.name) }}</span>
+              </span>
+            </label>
+          }
+        </div>
+      </div>
+    </ng-template>
+
+    <ng-template #roleAndBranches>
+      <ng-container *ngTemplateOutlet="roleOnly" />
+      @if (hasBranches()) {
+        <div class="field">
+          <span class="label">Sucursales donde trabaja</span>
+          <div class="branches">
+            @for (b of auth.branches(); track b.id) {
+              <label class="check">
+                <input type="checkbox" [checked]="form.branchIds.includes(b.id)" (change)="toggleBranch(b.id)" />
+                <span>{{ b.name }}</span>
+              </label>
+            }
+          </div>
+          <span class="small muted">Sin marcar ninguna: trabaja en todas.</span>
+        </div>
+      }
+    </ng-template>
+  `,
+})
+export class Team implements OnInit {
+  /**
+   * Invitar por email queda apagado: los usuarios del negocio se crean con usuario@código y contraseña,
+   * así no se mezclan con cuentas personales. La API y la pantalla siguen, por si se vuelve a habilitar.
+   */
+  protected readonly inviteByEmail = false;
+  protected readonly auth = inject(AuthService);
+  private readonly api = inject(AccountApi);
+  private readonly toast = inject(ToastService);
+  private readonly dialog = inject(DialogService);
+
+  protected readonly members = signal<Member[]>([]);
+  protected readonly invitations = signal<Invitation[]>([]);
+  protected readonly roles = signal<Role[]>([]);
+  protected readonly sub = signal<SubscriptionDetail | null>(null);
+  protected readonly editor = signal<Editor | null>(null);
+  protected readonly busy = signal(false);
+  protected readonly hasBranches = computed(() => this.auth.branches().length > 1);
+
+  /** El dueño asigna Administrador o Cajero; un Administrador, solo Cajero. */
+  protected readonly assignableRoles = computed(() => this.roles().filter((r) => this.assignable(r.name)));
+
+  protected form = this.emptyForm();
+  protected userTouched = false;
+
+  ngOnInit(): void {
+    this.load();
+  }
+
+  private load(): void {
+    forkJoin({ members: this.api.members(), invitations: this.api.invitations(), roles: this.api.roles(), sub: this.api.subscription() }).subscribe({
+      next: (r) => {
+        this.members.set(r.members);
+        this.invitations.set(r.invitations);
+        this.roles.set(r.roles);
+        this.sub.set(r.sub);
+      },
+      error: (e) => this.toast.error(e),
+    });
+  }
+
+  protected assignable(role: RoleName): boolean {
+    if (role === 'Propietario') return false;
+    return this.auth.isOwner() || role === 'Cajero';
+  }
+
+  /** Nadie toca al dueño; un Administrador solo administra Cajeros; nadie se edita a sí mismo acá. */
+  protected canManage(m: Member): boolean {
+    return !m.isOwner && m.id !== this.auth.account()?.id && this.assignable(m.role.name);
+  }
+
+  protected roleHelp(r: RoleName): string {
+    return ROLE_HELP[r];
+  }
+
+  protected branchNames(m: Member): string {
+    if (!m.branchIds.length) return 'Todas';
+    return this.auth
+      .branches()
+      .filter((b) => m.branchIds.includes(b.id))
+      .map((b) => b.name)
+      .join(', ');
+  }
+
+  private emptyForm() {
+    return { firstName: '', lastName: '', userName: '', password: '', email: '', roleId: '', branchIds: [] as string[], isActive: true };
+  }
+
+  protected open(e: Editor): void {
+    this.form = this.emptyForm();
+    this.userTouched = false;
+    const cashier = this.roles().find((r) => r.name === 'Cajero');
+    this.form.roleId = cashier?.id ?? '';
+    if (e.kind === 'edit') {
+      const m = e.member;
+      this.form = { ...this.form, firstName: m.firstName, lastName: m.lastName, roleId: m.role.id, branchIds: [...m.branchIds], isActive: m.isActive };
+    }
+    this.editor.set(e);
+  }
+
+  protected close(): void {
+    this.editor.set(null);
+    this.busy.set(false);
+  }
+
+  protected toggleBranch(id: string): void {
+    const set = new Set(this.form.branchIds);
+    if (set.has(id)) set.delete(id);
+    else set.add(id);
+    this.form.branchIds = [...set];
+  }
+
+  /** Arma el usuario con el nombre ("Carlos Colque" → "ccolque") mientras no lo toquen. */
+  protected suggestUser(): void {
+    if (this.userTouched) return;
+    const clean = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const first = clean(this.form.firstName);
+    const last = clean(this.form.lastName.split(' ')[0] ?? '');
+    this.form.userName = (first.slice(0, 1) + last || first).slice(0, 40);
+  }
+
+  protected saveStaff(): void {
+    const f = this.form;
+    if (!f.firstName.trim()) return void flagInvalid('st-first', 'Escribí el nombre.', this.toast);
+    if (!f.lastName.trim()) return void flagInvalid('st-last', 'Escribí el apellido.', this.toast);
+    const userName = f.userName.trim().toLowerCase();
+    if (!STAFF_USERNAME_RE.test(userName)) {
+      return void flagInvalid('st-user', 'El usuario va en minúsculas, de 3 a 40 letras o números (también . _ -), sin @.', this.toast);
+    }
+    const problem = passwordProblem(f.password);
+    if (problem) return void flagInvalid('st-pass', problem + '.', this.toast);
+    if (!f.roleId) return void this.toast.warning('Elegí el rol.');
+    this.busy.set(true);
+    this.api
+      .createStaff({ userName, password: f.password, firstName: f.firstName.trim(), lastName: f.lastName.trim(), roleId: f.roleId, branchIds: f.branchIds })
+      .subscribe({
+        next: (m) => {
+          this.close();
+          this.toast.success(`Listo: ${m.firstName} entra con ${m.login}.`, 8000);
+          this.load();
+        },
+        error: (err) => {
+          this.busy.set(false);
+          this.toast.error(err);
+        },
+      });
+  }
+
+  protected saveInvite(): void {
+    const email = this.form.email.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return void flagInvalid('inv-email', 'Escribí un email válido.', this.toast);
+    if (!this.form.roleId) return void this.toast.warning('Elegí el rol.');
+    this.busy.set(true);
+    this.api.invite(email, this.form.roleId).subscribe({
+      next: () => {
+        this.close();
+        this.toast.success(`Le mandamos la invitación a ${email}.`);
+        this.load();
+      },
+      error: (err) => {
+        this.busy.set(false);
+        this.toast.error(err);
+      },
+    });
+  }
+
+  protected saveEdit(m: Member): void {
+    const f = this.form;
+    const patch: Parameters<AccountApi['updateMember']>[1] = { roleId: f.roleId, isActive: f.isActive };
+    if (this.hasBranches()) patch.branchIds = f.branchIds;
+    if (m.type === 'staff') {
+      if (!f.firstName.trim()) return void flagInvalid('ed-first', 'Escribí el nombre.', this.toast);
+      if (!f.lastName.trim()) return void flagInvalid('ed-last', 'Escribí el apellido.', this.toast);
+      patch.firstName = f.firstName.trim();
+      patch.lastName = f.lastName.trim();
+    }
+    this.busy.set(true);
+    this.api.updateMember(m.id, patch).subscribe({
+      next: () => {
+        this.close();
+        this.toast.success('Cambios guardados.');
+        this.load();
+      },
+      error: (err) => {
+        this.busy.set(false);
+        this.toast.error(err);
+      },
+    });
+  }
+
+  protected savePassword(m: Member): void {
+    const problem = passwordProblem(this.form.password);
+    if (problem) return void flagInvalid('pw-new', problem + '.', this.toast);
+    this.busy.set(true);
+    this.api.setStaffPassword(m.id, this.form.password).subscribe({
+      next: () => {
+        this.close();
+        this.toast.success(`Contraseña cambiada. ${m.firstName} entra con ${m.login}.`, 8000);
+      },
+      error: (err) => {
+        this.busy.set(false);
+        this.toast.error(err);
+      },
+    });
+  }
+
+  protected async remove(m: Member): Promise<void> {
+    const ok = await this.dialog.confirm({
+      title: `¿Quitar a ${m.firstName} ${m.lastName}?`,
+      message:
+        m.type === 'staff'
+          ? 'Deja de poder entrar y se cierran sus sesiones. Sus ventas y cajas quedan registradas a su nombre.'
+          : 'Deja de tener acceso a este negocio (su cuenta sigue existiendo). Sus ventas quedan registradas.',
+      confirmText: 'Quitar',
+      tone: 'danger',
+    });
+    if (!ok) return;
+    this.api.removeMember(m.id).subscribe({
+      next: () => {
+        this.toast.success('Usuario quitado.');
+        this.load();
+      },
+      error: (e) => this.toast.error(e),
+    });
+  }
+
+  protected async revoke(i: Invitation): Promise<void> {
+    const ok = await this.dialog.confirm({ title: `¿Cancelar la invitación a ${i.email}?`, message: 'El link del mail deja de funcionar.', confirmText: 'Cancelar invitación', tone: 'danger' });
+    if (!ok) return;
+    this.api.revokeInvitation(i.id).subscribe({
+      next: () => {
+        this.toast.success('Invitación cancelada.');
+        this.load();
+      },
+      error: (e) => this.toast.error(e),
+    });
+  }
+}

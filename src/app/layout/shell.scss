@@ -1,0 +1,371 @@
+:host {
+  display: flex;
+  min-height: 100dvh;
+}
+
+.rail {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  width: var(--rail-w);
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 12px 8px 10px;
+  background:
+    radial-gradient(120px 160px at 50% 0%, rgba(0, 212, 255, 0.14), transparent 70%),
+    var(--navy-950);
+  border-right: 1px solid rgba(0, 212, 255, 0.12);
+  z-index: 10;
+}
+
+.brand {
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  transition: transform 0.2s;
+  &:hover {
+    transform: rotate(-6deg) scale(1.04);
+  }
+}
+
+
+.items {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 6px;
+  // Lugar para la burbuja de stock bajo, que sobresale del ícono.
+  padding-top: 6px;
+  width: 100%;
+  min-height: 0;
+  // Si la pantalla es muy baja se puede desplazar, pero sin barras: nunca scroll horizontal.
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  width: 100%;
+  padding: 7px 4px 6px;
+  border-radius: 12px;
+  border: 0;
+  background: transparent;
+  color: #8ea3bd;
+  text-decoration: none;
+  font: inherit;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s;
+  .label {
+    font-size: 0.72rem;
+    font-weight: 600;
+  }
+  &:hover {
+    color: #f0f6ff;
+    background: var(--navy-800);
+  }
+  &.active {
+    color: var(--cyan);
+    background: rgba(0, 212, 255, 0.1);
+    box-shadow: inset 0 0 0 1px rgba(0, 212, 255, 0.25);
+  }
+  &.small {
+    padding: 4px;
+    .label {
+      font-size: 0.66rem;
+    }
+  }
+  &:focus-visible {
+    outline: 2px solid var(--cyan);
+  }
+}
+
+.icon-wrap {
+  position: relative;
+  display: inline-flex;
+}
+.dot {
+  position: absolute;
+  top: -2px;
+  right: -4px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #f87171;
+  box-shadow: 0 0 0 2px var(--navy-950);
+  &.open {
+    background: #4ade80;
+  }
+}
+.badge {
+  position: absolute;
+  top: -6px;
+  right: -12px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #f59e0b;
+  color: var(--navy-950);
+  font-size: 0.68rem;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 0 0 2px var(--navy-950);
+}
+
+.bottom {
+  margin-top: auto;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  width: 100%;
+}
+.avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  margin-bottom: 4px;
+  font-weight: 700;
+  font-size: 0.85rem;
+  color: var(--cyan);
+  background: var(--navy-800);
+  border: 1px solid rgba(0, 212, 255, 0.3);
+  cursor: pointer;
+  font-family: inherit;
+  &:hover {
+    border-color: var(--cyan);
+  }
+}
+.lock {
+  position: absolute;
+  top: -5px;
+  right: -9px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--navy-700);
+  color: #c7d6e8;
+  box-shadow: 0 0 0 2px var(--navy-950);
+}
+
+// Menú de cuenta: negocio, sucursal, contraseña y salir.
+.menu-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+}
+.menu {
+  position: fixed;
+  left: calc(var(--rail-w) + 8px);
+  bottom: 12px;
+  z-index: 41;
+  width: 300px;
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  padding: 6px;
+  animation: pop 0.15s ease-out;
+  .who {
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 4px;
+  }
+  .group {
+    padding: 8px 12px 4px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+  }
+  .mi {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 9px 12px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    font: inherit;
+    color: var(--text);
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+    &:hover {
+      background: var(--surface-2);
+    }
+    &.current {
+      color: var(--primary);
+      font-weight: 650;
+    }
+    .grow {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+  }
+  hr {
+    border: 0;
+    border-top: 1px solid var(--line);
+    margin: 4px 0;
+  }
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+// Avisos arriba del contenido: suscripción y sucursal.
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 8px 16px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  font-size: 0.9rem;
+  .notice {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1 1 320px;
+    padding: 6px 10px;
+    border-radius: var(--radius);
+    &.info {
+      background: var(--primary-soft);
+    }
+    &.warn {
+      background: var(--warn-soft);
+    }
+    &.danger {
+      background: var(--danger-soft);
+      color: var(--danger);
+      font-weight: 600;
+    }
+    a.cta {
+      margin-left: auto;
+      padding: 4px 12px;
+      border-radius: var(--radius);
+      background: var(--primary);
+      color: #fff;
+      font-weight: 650;
+      white-space: nowrap;
+      text-decoration: none;
+    }
+    &.danger a.cta {
+      background: var(--danger);
+    }
+    .notice-close {
+      display: inline-flex;
+      padding: 4px;
+      border: 0;
+      border-radius: var(--radius);
+      background: none;
+      color: inherit;
+      cursor: pointer;
+      opacity: 0.7;
+      &:hover {
+        opacity: 1;
+      }
+    }
+    span + .notice-close {
+      margin-left: auto;
+    }
+  }
+  .branch {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+    select {
+      width: auto;
+      padding-top: 4px;
+      padding-bottom: 4px;
+    }
+  }
+}
+
+.content {
+  flex: 1;
+  min-width: 0;
+}
+
+// Pantallas bajas (notebooks de 768 px o menos): los botones de abajo solo con ícono.
+@media (max-height: 760px) and (min-width: 721px) {
+  .item.small .label {
+    display: none;
+  }
+  .item.small {
+    padding: 6px 4px;
+  }
+}
+
+// Celular: el riel pasa a ser una barra inferior.
+@media (max-width: 720px) {
+  :host {
+    flex-direction: column;
+  }
+  .rail {
+    order: 2;
+    position: sticky;
+    top: auto;
+    bottom: 0;
+    height: auto;
+    width: 100%;
+    flex-direction: row;
+    padding: 4px 6px;
+    border-right: 0;
+    border-top: 1px solid rgba(0, 212, 255, 0.12);
+  }
+  .brand,
+  .avatar {
+    display: none;
+  }
+  .menu {
+    left: 8px;
+    right: 8px;
+    width: auto;
+    bottom: 76px;
+  }
+  .items {
+    flex-direction: row;
+    margin: 0;
+    overflow-x: auto;
+  }
+  .item {
+    min-width: 64px;
+  }
+  .bottom {
+    flex-direction: row;
+    width: auto;
+    margin: 0;
+  }
+}

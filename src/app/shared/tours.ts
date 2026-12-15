@@ -11,6 +11,7 @@ const gone = (sel: string) => () => !document.querySelector(sel);
 export const TOUR_READY: Record<string, string> = {
   // Con productos aparece el cruce; en un negocio nuevo, la primera fila del catálogo.
   precios: '[data-tour=prices-match], [data-tour=prices-row]',
+  plan: '[data-tour=plan-status]',
 };
 
 export const TOURS: Record<string, TourStep[]> = {
@@ -48,6 +49,11 @@ export const TOURS: Record<string, TourStep[]> = {
       target: '[data-tour=nav]',
       title: 'Todo lo demás, en el menú',
       text: 'Caja (apertura y cierre), Ventas, Productos y Fiado. Reportes y Ajustes los ve solo el dueño.',
+    },
+    {
+      target: '[data-tour=account]',
+      title: 'Tu plan y tus sucursales',
+      text: 'En Cuenta → Plan ves tu suscripción, la pagás y das de alta sucursales. Ahí también cambiás de sucursal o de negocio. Cada negocio tiene su propio plan: si creás otro, se paga aparte.',
     },
     {
       target: '[data-tour=charge]',
@@ -129,6 +135,28 @@ export const TOURS: Record<string, TourStep[]> = {
       target: '[data-tour=prices-province]',
       title: 'Tu provincia',
       text: 'Los precios cambian según la provincia. Elegí la tuya o el promedio nacional.',
+    },
+  ],
+  plan: [
+    {
+      target: '[data-tour=plan-status]',
+      title: 'Tu plan',
+      text: 'El plan es de este negocio: acá ves cuál tenés, hasta cuándo dura la prueba o lo pagado y qué incluye. Si tenés otro negocio, tiene su propio plan.',
+    },
+    {
+      target: '[data-tour=plan-debit]',
+      title: 'Débito automático',
+      text: 'Mercado Pago cobra solo todos los meses. Desde acá ves los cobros, cambiás de plan o das de baja el débito.',
+    },
+    {
+      target: '[data-tour=plan-list]',
+      title: 'Elegí o cambiá de plan',
+      text: 'Compará qué incluye cada plan. Si elegís uno durante la prueba, el primer cobro es cuando termina la prueba.',
+    },
+    {
+      target: '[data-tour=plan-branches]',
+      title: 'Sucursales',
+      text: 'Cada local de este negocio es una sucursal: tiene su propio stock, caja y ventas, y comparte productos, precios y clientes. La cantidad de sucursales depende del plan.',
     },
   ],
   clientes: [

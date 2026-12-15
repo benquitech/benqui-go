@@ -59,10 +59,15 @@ const ALL_FEATURES: PlanFeature[] = ['sepa', 'arca'];
   `,
   template: `
     <div class="page stack">
-      <div class="page-head"><h1>Plan</h1></div>
+      <div class="page-head">
+        <div>
+          <h1>Plan</h1>
+          <p class="small muted">Plan y sucursales de <strong>{{ auth.business()?.name }}</strong>. Cada negocio tiene su propio plan y sus propias sucursales.</p>
+        </div>
+      </div>
 
       @if (sub(); as s) {
-        <section class="card card-pad stack">
+        <section class="card card-pad stack" data-tour="plan-status">
           <div class="status">
             <div>
               <div class="small muted">{{ s.effectiveStatus === 'TRIAL' ? 'Probando el plan' : 'Tu plan' }}</div>
@@ -119,7 +124,7 @@ const ALL_FEATURES: PlanFeature[] = ['sepa', 'arca'];
       }
 
       @if (sub(); as s) {
-        <section class="card card-pad stack" aria-labelledby="debit-title">
+        <section class="card card-pad stack" aria-labelledby="debit-title" data-tour="plan-debit">
           <div class="row">
             <h2 id="debit-title" class="grow">Débito automático</h2>
             @if (debitChip(s); as c) {
@@ -206,7 +211,7 @@ const ALL_FEATURES: PlanFeature[] = ['sepa', 'arca'];
         </section>
       }
 
-      <section class="stack">
+      <section class="stack" data-tour="plan-list">
         <h2>Planes</h2>
         <div class="plans">
           @for (p of plans(); track p.id) {
@@ -256,7 +261,7 @@ const ALL_FEATURES: PlanFeature[] = ['sepa', 'arca'];
         }
       </section>
 
-      <section class="card">
+      <section class="card" data-tour="plan-branches">
         <div class="card-pad row">
           <div class="grow">
             <h2>Sucursales</h2>

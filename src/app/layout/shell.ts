@@ -107,7 +107,7 @@ function trialEndText(endsAt: string | null, daysLeft: number): string {
             <app-icon name="help" [size]="18" /><span class="label">Ayuda</span>
           </button>
         }
-        <button type="button" class="item small" (click)="menuOpen.set(true)" title="Cuenta, negocio y salir">
+        <button type="button" class="item small" (click)="menuOpen.set(true)" title="Cuenta, negocio y salir" [attr.data-tour]="auth.isAdmin() ? 'account' : null">
           <app-icon name="user" [size]="18" /><span class="label">Cuenta</span>
         </button>
       </div>
@@ -482,7 +482,10 @@ export class Shell {
   }
 
   private sectionOf(url: string): string {
-    return url.split(/[/?#]/)[1] || 'vender';
+    const [, first, second] = url.split(/[?#]/)[0].split('/');
+    // /plan/pagar no es la pantalla Plan: no usa su guía.
+    if (first === 'plan' && second) return `plan-${second}`;
+    return first || 'vender';
   }
 
   private readonly dialog = inject(DialogService);

@@ -26,10 +26,12 @@ export class CatalogStore {
   readonly loaded = signal(false);
 
   readonly activeProducts = computed(() => this.products().filter((p) => p.isActive));
+  /** Los que se venden en la sucursal actual (un producto puede no venderse en alguna sucursal). */
+  readonly sellableProducts = computed(() => this.activeProducts().filter((p) => p.availableHere !== false));
   readonly activeCategories = computed(() => this.categories().filter((c) => c.isActive));
   readonly activePaymentMethods = computed(() => this.paymentMethods().filter((m) => m.isActive));
   readonly categoryById = computed(() => new Map(this.categories().map((c) => [c.id, c])));
-  readonly lowStock = computed(() => this.activeProducts().filter((p) => p.trackStock && p.minStock != null && p.stock <= p.minStock));
+  readonly lowStock = computed(() => this.sellableProducts().filter((p) => p.trackStock && p.minStock != null && p.stock <= p.minStock));
 
   /** Índices para el lector de código de barras y el código corto. */
   private readonly byBarcode = computed(() => new Map(this.activeProducts().filter((p) => p.barcode).map((p) => [p.barcode!, p])));
@@ -124,11 +126,11 @@ export class CatalogStore {
     return this.byBarcode().get(s) ?? this.byCode().get(s.toUpperCase()) ?? null;
   }
 
-  /** Búsqueda por nombre (todas las palabras, sin acentos), código o código de barras parcial. */
+  /** Búsqueda para vender (solo los que se venden acá) por nombre (todas las palabras, sin acentos), código o código de barras parcial. */
   search(raw: string, limit = 60): Product[] {
     const words = norm(raw.trim()).split(/\s+/).filter(Boolean);
     if (!words.length) return [];
-    return this.activeProducts()
+    return this.sellableProducts()
       .filter((p) => {
         const hay = norm(`${p.name} ${p.code ?? ''} ${p.barcode ?? ''}`);
         return words.every((w) => hay.includes(w));

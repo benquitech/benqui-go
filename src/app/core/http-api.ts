@@ -31,7 +31,9 @@ import {
   Sale,
   SaleInput,
   StockMovement,
-  StockMovementType,
+  ManualStockMovementType,
+  StockTransfer,
+  StockTransferInput,
 } from './models';
 
 const API = environment.apiUrl;
@@ -47,7 +49,7 @@ const NUMERIC_KEYS = new Set([
   'openingAmount', 'expectedCash', 'countedCash', 'difference', 'salesTotal', 'accountPaymentsCash',
   'incomes', 'expenses', 'withdrawals', 'voidRefunds', 'voidedElsewhere', 'averageTicket', 'estimatedProfit',
   'oldSalePrice', 'newSalePrice', 'priceMonthly', 'oldCostPrice', 'newCostPrice', 'missing',
-  'price', 'previousPrice', 'referencePrice', 'minPrice', 'maxPrice', 'priceMonthly',
+  'fromStock', 'toStock', 'price', 'previousPrice', 'referencePrice', 'minPrice', 'maxPrice', 'priceMonthly',
 ]);
 const NUMBER_RE = /^-?\d+(\.\d+)?$/;
 
@@ -130,12 +132,20 @@ class HttpCatalogApi extends CatalogApi {
   }
   moveStock(
     productId: string,
-    input: { type: Exclude<StockMovementType, 'SALE' | 'SALE_VOID'>; quantity: number; unitCost?: number | null; notes?: string | null },
+    input: { type: ManualStockMovementType; quantity: number; unitCost?: number | null; notes?: string | null },
   ): Observable<Product> {
     return this.http.post(`${API}/products/${productId}/stock`, input).pipe(toNums<Product>());
   }
   stockHistory(productId: string): Observable<StockMovement[]> {
     return this.http.get(`${API}/products/${productId}/stock-movements`).pipe(toNums<StockMovement[]>());
+  }
+  createTransfer(input: StockTransferInput): Observable<StockTransfer> {
+    return this.http.post(`${API}/stock/transfers`, input).pipe(toNums<StockTransfer>());
+  }
+  transfers(query: { branchId?: string; page?: number; limit?: number }): Observable<Page<StockTransfer>> {
+    let params = new HttpParams();
+    for (const [k, v] of Object.entries(query)) if (v != null && v !== '') params = params.set(k, String(v));
+    return this.http.get(`${API}/stock/transfers`, { params }).pipe(toNums<Page<StockTransfer>>());
   }
 }
 

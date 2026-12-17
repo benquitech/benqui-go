@@ -167,6 +167,41 @@
 }
 
 // Menú de cuenta: negocio, sucursal, contraseña y salir.
+// Sucursal actual (solo con más de una): debajo del logo, siempre a la vista.
+.branch-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 100%;
+  margin-top: 8px;
+  padding: 6px 4px;
+  border-radius: 10px;
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  background: rgba(251, 191, 36, 0.12);
+  color: #fcd34d;
+  font: inherit;
+  cursor: pointer;
+  transition: background 0.15s;
+  &:hover {
+    background: rgba(251, 191, 36, 0.2);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--cyan);
+  }
+  .branch-name {
+    font-size: 0.68rem;
+    font-weight: 700;
+    line-height: 1.15;
+    text-align: center;
+    word-break: break-word;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+}
+
 .menu-backdrop {
   position: fixed;
   inset: 0;
@@ -186,6 +221,11 @@
   box-shadow: var(--shadow-lg);
   padding: 6px;
   animation: pop 0.15s ease-out;
+  &.branch-menu {
+    top: 60px;
+    bottom: auto;
+    width: 260px;
+  }
   .who {
     padding: 10px 12px;
     display: flex;
@@ -348,6 +388,17 @@
   .brand,
   .avatar {
     display: none;
+  }
+  .branch-chip {
+    order: -1;
+    flex-shrink: 0;
+    width: 72px;
+    margin: 0 4px 0 0;
+  }
+  .menu.branch-menu {
+    top: auto;
+    bottom: 76px;
+    width: auto;
   }
   .menu {
     left: 8px;

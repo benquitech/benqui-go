@@ -80,7 +80,7 @@ export class Pos {
     const q = this.query().trim();
     if (q) return this.catalog.search(q.replace(/^\d+\s*\*\s*/, ''));
     const t = this.tab();
-    const all = this.catalog.activeProducts();
+    const all = this.catalog.sellableProducts();
     if (t === FAVORITES) return all.filter((p) => p.isFavorite);
     if (t === ALL) return [...all].sort((a, b) => a.name.localeCompare(b.name, 'es'));
     return all.filter((p) => p.categoryId === t).sort((a, b) => a.name.localeCompare(b.name, 'es'));
@@ -112,6 +112,11 @@ export class Pos {
     const times = m ? (parseAmount(m[1]) ?? 1) : 1;
     const term = m ? m[2] : raw;
     const exact = this.catalog.findByCode(term);
+    if (exact?.availableHere === false) {
+      this.toast.warning(`${exact.name} no se vende en esta sucursal.`);
+      this.query.set('');
+      return;
+    }
     const found = exact ?? (this.visible().length === 1 ? this.visible()[0] : null);
     if (found) {
       this.pick(found, times);

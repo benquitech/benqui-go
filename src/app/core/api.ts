@@ -23,7 +23,9 @@ import {
   Sale,
   SaleInput,
   StockMovement,
-  StockMovementType,
+  ManualStockMovementType,
+  StockTransfer,
+  StockTransferInput,
 } from './models';
 
 /**
@@ -64,9 +66,13 @@ export abstract class CatalogApi {
   abstract updatePrices(changes: { productId: string; salePrice: number }[]): Observable<{ updated: number }>;
   abstract moveStock(
     productId: string,
-    input: { type: Exclude<StockMovementType, 'SALE' | 'SALE_VOID'>; quantity: number; unitCost?: number | null; notes?: string | null },
+    input: { type: ManualStockMovementType; quantity: number; unitCost?: number | null; notes?: string | null },
   ): Observable<Product>;
   abstract stockHistory(productId: string): Observable<StockMovement[]>;
+  /** Pasa stock de una sucursal a otra (todo o nada). Solo dueño y administradores. */
+  abstract createTransfer(input: StockTransferInput): Observable<StockTransfer>;
+  /** Transferencias que tocan las sucursales del usuario, de la más reciente a la más vieja. */
+  abstract transfers(query: { branchId?: string; page?: number; limit?: number }): Observable<Page<StockTransfer>>;
 }
 
 /** Caja por usuario: cada uno abre, mueve y cierra la suya en la sucursal. */

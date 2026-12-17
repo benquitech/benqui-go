@@ -7,6 +7,7 @@ import { money, parseAmount, round2 } from '../../core/money';
 import { RefProduct, ReferenceCatalog } from '../../core/reference-catalog';
 import { norm } from '../../core/text';
 import { CatalogStore } from '../../core/stores';
+import { AuthService } from '../../core/auth.service';
 import { Icon } from '../../shared/icon';
 import { Modal } from '../../shared/modal';
 import { ProductThumb } from '../../shared/product-thumb';
@@ -46,6 +47,19 @@ const fmt = (n: number | null | undefined) => (n == null ? '' : String(n).replac
     .file { position: relative; overflow: hidden; }
     .file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
     .checks { display: flex; flex-wrap: wrap; gap: 18px; }
+    .branches { display: flex; flex-wrap: wrap; gap: 8px; }
+    .branch {
+      position: relative; display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 999px;
+      border: 1px solid var(--line); background: var(--surface-2); color: var(--muted); font-weight: 600; cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+    }
+    .branch.on {
+      border-color: color-mix(in srgb, var(--primary) 45%, transparent);
+      background: color-mix(in srgb, var(--primary) 10%, white); color: var(--primary);
+    }
+    .branch input { position: absolute; opacity: 0; pointer-events: none; }
+    .branch:has(input:focus-visible) { outline: 2px solid var(--primary); outline-offset: 2px; }
+    .branch.invalid, .branch:has(input.invalid) { border-color: var(--danger); }
     .margin { display: flex; align-items: center; gap: 6px; }
     .margin input { max-width: 90px; }
     .ref {
@@ -175,6 +189,22 @@ const fmt = (n: number | null | undefined) => (n == null ? '' : String(n).replac
           <label class="check"><input type="checkbox" name="active" [(ngModel)]="isActive" /> Activo</label>
         </div>
 
+        @if (auth.branches().length > 1) {
+          <div class="field">
+            <span class="label" id="pf-branches">Sucursales donde se vende</span>
+            <div class="branches" role="group" aria-labelledby="pf-branches">
+              @for (b of auth.branches(); track b.id) {
+                <label class="branch" [class.on]="!unavailable().has(b.id)">
+                  <input type="checkbox" [id]="'br-' + b.id" [name]="'br-' + b.id" [ngModel]="!unavailable().has(b.id)" (ngModelChange)="setAvailable(b.id, $event)" />
+                  <app-icon [name]="unavailable().has(b.id) ? 'x' : 'check'" [size]="14" [stroke]="2.5" />
+                  {{ b.name }}
+                </label>
+              }
+            </div>
+            <span class="hint">Donde no se vende, no aparece en Vender.</span>
+          </div>
+        }
+
         <div class="field">
           <label for="pf-notes">Notas</label>
           <textarea id="pf-notes" name="notes" class="input" rows="2" [(ngModel)]="notes"></textarea>
@@ -208,6 +238,7 @@ export class ProductFormModal implements OnInit {
   private readonly toast = inject(ToastService);
   private readonly dialog = inject(DialogService);
   protected readonly refCatalog = inject(ReferenceCatalog);
+  protected readonly auth = inject(AuthService);
 
   readonly product = input<Product | null>(null);
   /** Código escaneado que no existía: precarga el alta. */
@@ -224,6 +255,8 @@ export class ProductFormModal implements OnInit {
   /** Foto ampliada (al tocarla). */
   protected readonly zoom = signal(false);
   protected readonly saleUnit = signal<SaleUnit>('UNIT');
+  /** Sucursales donde no se vende (las que el usuario ve, más las que no ve, que se conservan). */
+  protected readonly unavailable = signal<Set<string>>(new Set());
   /** Sugerencia del catálogo de precios de referencia para el código de barras (solo en altas). */
   protected readonly suggestion = signal<RefProduct | null>(null);
   protected readonly applied = signal(false);
@@ -276,7 +309,17 @@ export class ProductFormModal implements OnInit {
     this.imageUrl.set(p.imageUrl);
     this.imageCredit.set(p.imageCredit ?? null);
     this.saleUnit.set(p.saleUnit);
+    this.unavailable.set(new Set(p.unavailableBranchIds ?? []));
     this.refreshMargin();
+  }
+
+  protected setAvailable(branchId: string, available: boolean): void {
+    this.unavailable.update((s) => {
+      const next = new Set(s);
+      if (available) next.delete(branchId);
+      else next.add(branchId);
+      return next;
+    });
   }
 
   /** Busca el código de barras en el catálogo de precios de referencia (solo al dar de alta). */
@@ -386,6 +429,15 @@ export class ProductFormModal implements OnInit {
       notes: this.notes.trim() || null,
       initialStock: !this.product() && this.trackStock ? (parseAmount(this.initialStockRaw) ?? 0) : undefined,
     };
+    // Con una sola sucursal no se manda: la disponibilidad no cambia.
+    if (this.auth.branches().length > 1) {
+      const ids = [...this.unavailable()];
+      if (this.auth.branches().every((b) => ids.includes(b.id))) {
+        flagInvalid(`br-${this.auth.branches()[0].id}`, 'Tildá al menos una sucursal donde se vende.', this.toast);
+        return;
+      }
+      input.unavailableBranchIds = ids;
+    }
     this.busy.set(true);
     this.api.saveProduct(this.product()?.id ?? null, input).subscribe({
       next: () => {

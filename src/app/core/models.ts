@@ -80,9 +80,17 @@ export interface Product {
   isActive: boolean;
   notes: string | null;
   updatedAt: string;
+  /** false = no se vende en la sucursal actual (no aparece en Vender). Sin el campo: se vende. */
+  availableHere?: boolean;
+  /** Sucursales donde no se vende. */
+  unavailableBranchIds?: string[];
 }
 
-export type ProductInput = Omit<Product, 'id' | 'stock' | 'updatedAt'> & { initialStock?: number };
+export type ProductInput = Omit<Product, 'id' | 'stock' | 'updatedAt' | 'availableHere' | 'unavailableBranchIds'> & {
+  initialStock?: number;
+  /** Lista completa de sucursales donde no se vende ([] = en todas). Sin el campo, no cambia. */
+  unavailableBranchIds?: string[];
+};
 
 export interface BulkPriceInput {
   percent: number;
@@ -91,7 +99,9 @@ export interface BulkPriceInput {
   rounding: 'NONE' | 'TEN' | 'FIFTY' | 'HUNDRED';
 }
 
-export type StockMovementType = 'PURCHASE' | 'SALE' | 'SALE_VOID' | 'ADJUSTMENT' | 'LOSS';
+export type StockMovementType = 'PURCHASE' | 'SALE' | 'SALE_VOID' | 'ADJUSTMENT' | 'LOSS' | 'TRANSFER_OUT' | 'TRANSFER_IN';
+/** Movimientos que se cargan a mano desde la pantalla de stock. */
+export type ManualStockMovementType = 'PURCHASE' | 'ADJUSTMENT' | 'LOSS';
 
 export interface StockMovement {
   id: string;
@@ -101,8 +111,40 @@ export interface StockMovement {
   stockAfter: number;
   unitCost: number | null;
   saleId: string | null;
+  transferId?: string | null;
   notes: string | null;
   createdAt: string;
+}
+
+/** Transferencia de stock entre sucursales (solo dueño y administradores). */
+export interface StockTransferInput {
+  fromBranchId: string;
+  toBranchId: string;
+  items: { productId: string; quantity: number }[];
+  notes?: string | null;
+}
+
+export interface StockTransferItem {
+  productId: string;
+  name: string;
+  quantity: number;
+  /** Stock nuevo en cada sucursal (solo en la respuesta de crearla y en el detalle). */
+  fromStock?: number;
+  toStock?: number;
+}
+
+export interface StockTransfer {
+  id: string;
+  number: number;
+  fromBranchId: string;
+  fromBranchName: string;
+  toBranchId: string;
+  toBranchName: string;
+  notes: string | null;
+  createdBy: string;
+  createdByName: string;
+  createdAt: string;
+  items: StockTransferItem[];
 }
 
 /** Caja (turno) de un usuario en una sucursal. Cada usuario abre y cierra la suya. */

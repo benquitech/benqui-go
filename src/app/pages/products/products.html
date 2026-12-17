@@ -6,6 +6,9 @@
     }
     <button type="button" class="btn" (click)="exportCsv()" [disabled]="!rows().length"><app-icon name="download" [size]="18" /> Exportar</button>
     @if (auth.isAdmin()) {
+      @if (auth.branches().length > 1) {
+        <button type="button" class="btn" (click)="transferOpen.set(true)" title="Pasar stock de una sucursal a otra"><app-icon name="store" [size]="18" /> Transferir stock</button>
+      }
       <button appWrite type="button" class="btn" data-tour="products-bulk" (click)="bulkOpen.set(true)"><app-icon name="percent" [size]="18" /> Actualizar precios</button>
       <button appWrite type="button" class="btn btn-primary" data-tour="products-new" (click)="newProduct()"><app-icon name="plus" [size]="18" /> Nuevo producto</button>
     }
@@ -74,6 +77,9 @@
                       {{ p.name }}
                       @if (!p.isActive) {
                         <span class="chip">Inactivo</span>
+                      }
+                      @if (p.availableHere === false) {
+                        <span class="chip chip-warn" title="Este producto no se vende en {{ auth.branch()?.name }}: no aparece en Vender.">No se vende acá</span>
                       }
                     </span>
                     <span class="muted small codes">
@@ -149,6 +155,10 @@
 
 @if (stockOf(); as p) {
   <app-stock-modal [product]="p" (closed)="stockOf.set(null)" />
+}
+
+@if (transferOpen()) {
+  <app-transfer-modal (closed)="transferOpen.set(false)" />
 }
 
 @if (bulkOpen()) {

@@ -81,6 +81,13 @@ function trialEndText(endsAt: string | null, daysLeft: number): string {
   template: `
     <nav class="rail" aria-label="Menú principal">
       <a routerLink="/vender" class="brand" aria-label="Benqui Go"><app-logo [size]="40" [compact]="true" /></a>
+      @if (auth.branches().length > 1 && auth.branch(); as b) {
+        <!-- Con varias sucursales: siempre a la vista en cuál se está trabajando (caja, stock y ventas son de ella). -->
+        <button type="button" class="branch-chip" (click)="branchMenuOpen.set(!branchMenuOpen())" [title]="'Estás en ' + b.name + '. Tocá para cambiar de sucursal.'" aria-haspopup="menu" [attr.aria-expanded]="branchMenuOpen()">
+          <app-icon name="store" [size]="16" />
+          <span class="branch-name">{{ b.name }}</span>
+        </button>
+      }
       <div class="items" data-tour="nav">
         @for (item of nav(); track item.path) {
           <a [routerLink]="item.path" routerLinkActive="active" class="item" [title]="item.feature && !auth.hasFeature(item.feature) ? 'No incluido en tu plan' : item.label">
@@ -113,6 +120,18 @@ function trialEndText(endsAt: string | null, daysLeft: number): string {
       </div>
     </nav>
 
+    @if (branchMenuOpen()) {
+      <div class="menu-backdrop" (click)="branchMenuOpen.set(false)"></div>
+      <div class="menu branch-menu" role="menu" (keydown.escape)="branchMenuOpen.set(false)">
+        <div class="group">Estás en la sucursal</div>
+        @for (b of auth.branches(); track b.id) {
+          <button type="button" class="mi" [class.current]="b.id === auth.branch()?.id" (click)="branchMenuOpen.set(false); changeBranch(b.id)">
+            <app-icon [name]="b.id === auth.branch()?.id ? 'check' : 'store'" [size]="18" /> {{ b.name }}
+          </button>
+        }
+      </div>
+    }
+
     @if (menuOpen()) {
       <div class="menu-backdrop" (click)="menuOpen.set(false)"></div>
       <div class="menu" role="menu" (keydown.escape)="menuOpen.set(false)">
@@ -138,7 +157,7 @@ function trialEndText(endsAt: string | null, daysLeft: number): string {
           <div class="group">Sucursal</div>
           @for (b of auth.branches(); track b.id) {
             <button type="button" class="mi" [class.current]="b.id === auth.branch()?.id" (click)="changeBranch(b.id)">
-              <app-icon [name]="b.id === auth.branch()?.id ? 'check' : 'boxes'" [size]="18" /> {{ b.name }}
+              <app-icon [name]="b.id === auth.branch()?.id ? 'check' : 'store'" [size]="18" /> {{ b.name }}
             </button>
           }
         }
@@ -237,6 +256,7 @@ export class Shell {
     return u ? ((u.firstName[0] ?? '') + (u.lastName[0] ?? '')).toUpperCase() : '';
   });
   protected readonly menuOpen = signal(false);
+  protected readonly branchMenuOpen = signal(false);
   protected readonly loadError = signal(false);
   protected readonly passwordForm = signal<{ current: string; next: string; repeat: string } | null>(null);
 
@@ -359,6 +379,7 @@ export class Shell {
     const sub = this.router.events.pipe(filter((e) => e instanceof NavigationEnd)).subscribe((e) => {
       this.tours.end();
       this.menuOpen.set(false);
+      this.branchMenuOpen.set(false);
       this.section.set(this.sectionOf(e.urlAfterRedirects));
       this.startTour(false);
     });

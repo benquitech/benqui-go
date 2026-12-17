@@ -12,16 +12,17 @@ import { ToastService } from '../../shared/toast';
 import { BulkPriceModal } from './bulk-price-modal';
 import { ProductFormModal } from './product-form-modal';
 import { StockModal } from './stock-modal';
+import { TransferModal } from './transfer-modal';
 import { norm } from '../../core/text';
 import { WriteGuard } from '../../shared/write-guard';
 import { CategoryIcon } from '../../shared/category-icon';
 
 
-const isLow = (p: Product) => p.trackStock && p.minStock != null && p.stock <= p.minStock;
+const isLow = (p: Product) => p.availableHere !== false && p.trackStock && p.minStock != null && p.stock <= p.minStock;
 
 @Component({
   selector: 'app-products',
-  imports: [CategoryIcon, WriteGuard, FormsModule, RouterLink, Icon, ProductThumb, MoneyPipe, QtyPipe, ProductFormModal, StockModal, BulkPriceModal],
+  imports: [CategoryIcon, WriteGuard, FormsModule, RouterLink, Icon, ProductThumb, MoneyPipe, QtyPipe, ProductFormModal, StockModal, BulkPriceModal, TransferModal],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './products.scss',
   templateUrl: './products.html',
@@ -41,6 +42,7 @@ export class Products {
   protected readonly editing = signal<Product | null | undefined>(undefined);
   protected readonly stockOf = signal<Product | null>(null);
   protected readonly bulkOpen = signal(false);
+  protected readonly transferOpen = signal(false);
 
   protected readonly isLow = isLow;
   protected readonly lowCount = computed(() => this.catalog.lowStock().length);

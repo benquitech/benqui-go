@@ -2,16 +2,17 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CatalogApi } from '../../core/api';
-import { Product, StockMovement, StockMovementType } from '../../core/models';
+import { ManualStockMovementType, Product, StockMovement, StockMovementType } from '../../core/models';
 import { MoneyPipe, QtyPipe, parseAmount } from '../../core/money';
 import { CatalogStore } from '../../core/stores';
+import { AuthService } from '../../core/auth.service';
 import { Modal } from '../../shared/modal';
 import { ToastService } from '../../shared/toast';
 import { flagInvalid } from '../../shared/invalid';
 import { NumberField } from '../../shared/number-field';
 import { WriteGuard } from '../../shared/write-guard';
 
-type Kind = 'PURCHASE' | 'ADJUSTMENT' | 'LOSS';
+type Kind = ManualStockMovementType;
 
 const TYPE_LABEL: Record<StockMovementType, string> = {
   PURCHASE: 'Ingreso',
@@ -19,6 +20,8 @@ const TYPE_LABEL: Record<StockMovementType, string> = {
   SALE_VOID: 'Anulación',
   ADJUSTMENT: 'Ajuste',
   LOSS: 'Pérdida',
+  TRANSFER_OUT: 'Transferencia',
+  TRANSFER_IN: 'Transferencia',
 };
 
 @Component({
@@ -36,7 +39,7 @@ const TYPE_LABEL: Record<StockMovementType, string> = {
     <app-modal [title]="'Stock · ' + product().name" [width]="620" (closed)="closed.emit()">
       <div class="stack">
         <div class="now">
-          <span class="muted">Stock actual</span>
+          <span class="muted">Stock actual{{ auth.branches().length > 1 ? ' en ' + auth.branch()?.name : '' }}</span>
           <strong class="num">{{ current().stock | qty: current().saleUnit }}</strong>
         </div>
 
@@ -105,6 +108,7 @@ export class StockModal implements OnInit {
   private readonly api = inject(CatalogApi);
   private readonly catalog = inject(CatalogStore);
   private readonly toast = inject(ToastService);
+  protected readonly auth = inject(AuthService);
 
   readonly product = input.required<Product>();
   readonly closed = output<void>();

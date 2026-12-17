@@ -153,7 +153,7 @@ export class StockModal implements OnInit {
           this.qtyRaw = this.costRaw = this.notes = '';
           if (this.kind() === 'ADJUSTMENT') this.qtyRaw = String(p.stock).replace('.', ',');
           this.toast.success('Stock actualizado.');
-          this.catalog.reloadProducts();
+          this.catalog.upsertProduct(p);
           this.loadHistory();
         },
         error: (e) => {

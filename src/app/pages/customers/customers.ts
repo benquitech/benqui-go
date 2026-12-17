@@ -12,6 +12,7 @@ import { ToastService } from '../../shared/toast';
 import { flagInvalid } from '../../shared/invalid';
 import { NumberField } from '../../shared/number-field';
 import { WriteGuard } from '../../shared/write-guard';
+import { PhoneField, phoneDigits, phoneError } from '../../shared/phone-field';
 
 
 interface FormModel {
@@ -25,7 +26,7 @@ interface FormModel {
 
 @Component({
   selector: 'app-customers',
-  imports: [WriteGuard, NumberField, FormsModule, DatePipe, Icon, Modal, MoneyPipe],
+  imports: [PhoneField, WriteGuard, NumberField, FormsModule, DatePipe, Icon, Modal, MoneyPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './customers.scss',
   templateUrl: './customers.html',
@@ -108,6 +109,8 @@ export class Customers {
       flagInvalid('c-name', 'Escribí el nombre del cliente.', this.toast);
       return;
     }
+    const phoneMsg = phoneError(this.form.phone);
+    if (phoneMsg) return void flagInvalid('c-phone', phoneMsg, this.toast);
     const limitRaw = this.form.creditLimit.trim();
     const limit = limitRaw ? parseAmount(limitRaw) : null;
     if (limitRaw && (limit == null || limit < 0)) {
@@ -190,10 +193,13 @@ export class Customers {
         this.saving.set(false);
         this.paying.set(false);
         this.toast.success(`Pago de ${money(amount)} registrado.`);
-        this.cash.refresh();
-        this.detail.set(updated);
-        this.api.movements(updated.id).subscribe((m) => this.movements.set(m));
-        this.load();
+        // La respuesta trae la caja después del cobro: no se vuelve a pedir, ni la lista de clientes.
+        const { cash, ...customer } = updated;
+        if (cash !== undefined) this.cash.set(cash);
+        else this.cash.refresh();
+        this.detail.set(customer);
+        this.store.upsert(customer);
+        this.api.movements(customer.id).subscribe((m) => this.movements.set(m));
       },
       error: (e) => {
         this.saving.set(false);
@@ -209,7 +215,8 @@ export class Customers {
   }
 
   protected whatsappUrl(c: Customer): string | null {
-    const digits = (c.phone ?? '').replace(/\D/g, '').replace(/^0/, '');
+    // Acepta el formato nuevo (+54 387 512-3344) y los teléfonos guardados antes, sin el +54.
+    const digits = phoneDigits(c.phone);
     if (digits.length < 8) return null;
     const business = this.catalog.settings()?.name ?? 'el negocio';
     const text = `Hola ${c.name}, te recordamos que tenés un saldo de ${money(c.balance)} en ${business}.`;

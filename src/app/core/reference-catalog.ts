@@ -1,7 +1,7 @@
 // Catálogo de precios de referencia de benqui-go-api (precios de SEPA / Precios Claros).
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { Observable, catchError, from, map, mergeMap, of, reduce, throwError } from 'rxjs';
+import { Observable, catchError, concatMap, from, map, of, reduce, throwError } from 'rxjs';
 import { AuthService } from './auth.service';
 import { environment } from '../../environments/environment';
 import { Page } from './models';
@@ -28,6 +28,9 @@ export interface RefProduct {
   category: { id: string; slug: string; name: string; color: string; icon: string | null } | null;
   /** "500 ml", "118 g", "6 u". */
   presentation: string | null;
+  /** Foto del catálogo (Open Food Facts / Open Beauty Facts) y su crédito. */
+  imageUrl: string | null;
+  imageCredit: string | null;
   saleUnit: 'UNIT';
   /** Precio sugerido: el de la provincia pedida si hay datos, si no el nacional. */
   price: number;
@@ -62,8 +65,8 @@ const PROVINCE_KEY = 'benqui-go.ref-province';
 const CATALOG_URL = `${environment.apiUrl}/catalog/`;
 /** Cruce de tus productos con SEPA: resultados por código de barras (se guardan en la pestaña). */
 const MATCH_CACHE_KEY = 'benqui-go.ref-matches';
-/** Tope de consultas por código de barras en un cruce (la API limita a 120 consultas por minuto). */
-const MAX_MATCH_LOOKUPS = 80;
+/** Códigos por consulta en POST /catalog/products/by-barcodes (máximo de la API). */
+const BATCH_SIZE = 200;
 
 /** La API devuelve los montos como string ("1500.00"); el front trabaja con number. */
 const num = (v: unknown) => (v == null ? 0 : Number(v));
@@ -76,6 +79,8 @@ function toProduct(p: any): RefProduct {
     brand: p.brand,
     category: p.category,
     presentation: p.presentation,
+    imageUrl: p.imageUrl ?? null,
+    imageCredit: p.imageCredit ?? null,
     saleUnit: 'UNIT',
     price: num(p.price),
     priceProvince: p.priceProvince,
@@ -130,23 +135,35 @@ export class ReferenceCatalog {
   }
 
   /**
-   * Productos de SEPA con estos códigos de barras (para cruzarlos con los tuyos). Consulta de a uno,
-   * con un tope y guardando lo ya consultado en la pestaña.
-   * TODO(API): reemplazar por una consulta por lote de códigos de barras cuando exista.
+   * Productos de SEPA con estos códigos de barras (para cruzarlos con los tuyos), por lote:
+   * POST /catalog/products/by-barcodes de a 200 códigos (cada lote cuenta como una sola consulta).
+   * Lo ya consultado se guarda en la pestaña.
    */
   byBarcodes(barcodes: string[]): Observable<RefProduct[]> {
     const cacheKey = `${MATCH_CACHE_KEY}.${this.province() || 'AR'}`;
     const cache = this.readCache(cacheKey);
     const valid = [...new Set(barcodes.map((b) => b.trim()).filter((b) => /^\d{8,14}$/.test(b)))];
-    const pending = valid.filter((b) => !(b in cache)).slice(0, MAX_MATCH_LOOKUPS);
+    const pending = valid.filter((b) => !(b in cache));
     const cached = () => valid.map((b) => cache[b]).filter((p): p is RefProduct => !!p);
-    if (!pending.length) return of(cached());
-    return from(pending).pipe(
-      mergeMap((b) => this.byBarcode(b).pipe(map((p) => [b, p] as const), catchError(() => of([b, undefined] as const))), 4),
-      reduce((acc, [b, p]) => {
-        if (p !== undefined) acc[b] = p;
-        return acc;
-      }, cache),
+    if (!pending.length || !this.enabled()) return of(cached());
+    const chunks: string[][] = [];
+    for (let i = 0; i < pending.length; i += BATCH_SIZE) chunks.push(pending.slice(i, i + BATCH_SIZE));
+    const province = this.province() || undefined;
+    return from(chunks).pipe(
+      concatMap((chunk) =>
+        this.http.post<any[]>(`${CATALOG_URL}products/by-barcodes`, { barcodes: chunk, province }, { context: silent() }).pipe(
+          map((list) => {
+            const found = new Map((list ?? []).map((x) => [String(x.barcode), toProduct(x)]));
+            for (const b of chunk) {
+              // Un código de 14 dígitos con 0 adelante vuelve sin el 0: se guarda con el código propio
+              // para que el cruce con tus productos (por código de barras) lo encuentre.
+              const p = found.get(b) ?? (b.length === 14 && b.startsWith('0') ? found.get(b.slice(1)) : undefined);
+              cache[b] = p ? { ...p, barcode: b } : null;
+            }
+          }),
+        ),
+      ),
+      reduce(() => cache, cache),
       map((all) => {
         this.writeCache(cacheKey, all);
         return cached();
@@ -164,6 +181,11 @@ export class ReferenceCatalog {
       map(toProduct),
       catchError((err: HttpErrorResponse) => (err.status === 404 ? of(null) : throwError(() => err))),
     );
+  }
+
+  /** Administrador de la plataforma: cambia la foto del catálogo (data URL JPEG) o la quita (null). */
+  setImage(id: string, imageUrl: string | null): Observable<RefProduct> {
+    return this.http.patch<any>(`${CATALOG_URL}products/${id}`, { imageUrl }).pipe(map(toProduct));
   }
 
   detail(id: string): Observable<RefProductDetail> {

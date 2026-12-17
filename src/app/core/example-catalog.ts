@@ -19,6 +19,9 @@ export interface ExampleProduct {
   /** SEPA: nombre y precio de referencia del día (provincia del negocio). OWN: precio orientativo. */
   source: 'SEPA' | 'OWN';
   notes: string | null;
+  /** Foto del catálogo (solo los de SEPA, cuando hay) y su crédito. */
+  imageUrl: string | null;
+  imageCredit: string | null;
 }
 
 /** GET /products/examples: qué se cargaría para el rubro del negocio (o el `type` pedido). */

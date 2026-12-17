@@ -38,7 +38,7 @@ const STEP = { NONE: 0, TEN: 10, FIFTY: 50, HUNDRED: 100 } as const;
             <select id="bp-cat" name="cat" class="input" [ngModel]="categoryId()" (ngModelChange)="categoryId.set($event)">
               <option [ngValue]="null">Todas</option>
               @for (c of catalog.categories(); track c.id) {
-                <option [ngValue]="c.id">{{ c.icon }} {{ c.name }}</option>
+                <option [ngValue]="c.id">{{ c.name }}</option>
               }
             </select>
           </div>

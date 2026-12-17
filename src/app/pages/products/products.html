@@ -37,7 +37,7 @@
     <select class="input cat" [ngModel]="categoryId()" (ngModelChange)="categoryId.set($event)" aria-label="Categoría">
       <option [ngValue]="null">Todas las categorías</option>
       @for (c of catalog.categories(); track c.id) {
-        <option [ngValue]="c.id">{{ c.icon }} {{ c.name }}</option>
+        <option [ngValue]="c.id">{{ c.name }}</option>
       }
     </select>
     <label class="check"><input type="checkbox" [ngModel]="onlyLow()" (ngModelChange)="onlyLow.set($event)" /> Solo stock bajo</label>
@@ -87,7 +87,7 @@
               </td>
               <td>
                 @if (catalog.category(p.categoryId); as c) {
-                  <span class="chip cat-chip" [style.--c]="c.color">{{ c.icon }} {{ c.name }}</span>
+                  <span class="chip cat-chip" [style.--c]="c.color"><app-cat-icon [icon]="c.icon" [color]="c.color" [size]="14" /> {{ c.name }}</span>
                 } @else {
                   <span class="muted small">—</span>
                 }
@@ -152,5 +152,5 @@
 }
 
 @if (bulkOpen()) {
-  <app-bulk-price-modal (closed)="bulkOpen.set(false)" (applied)="bulkOpen.set(false); catalog.reloadProducts()" />
+  <app-bulk-price-modal (closed)="bulkOpen.set(false)" (applied)="bulkOpen.set(false); catalog.sync()" />
 }

@@ -175,9 +175,8 @@ export class Sales {
         this.voiding.set(false);
         this.selected.set(sale);
         this.toast.success(`Venta #${sale.number} anulada. El stock volvió a su lugar.`);
-        this.catalog.reloadProducts();
-        this.cash.refresh();
-        if (sale.customerId) this.customers.refresh(); // la anulación de un fiado baja la deuda
+        // La respuesta trae el stock devuelto, la caja y la deuda nueva del cliente: no se vuelve a pedir nada.
+        this.catalog.applySale(sale, this.customers);
         this.load(true);
       },
       error: (e) => {

@@ -21,11 +21,11 @@
   @if (!query()) {
     <div class="tabs" role="tablist" aria-label="Categorías">
       <button type="button" role="tab" class="tab" [class.active]="tab() === FAVORITES" (click)="tab.set(FAVORITES)" style="--c: #f59e0b">
-        <span>⭐</span> Favoritos
+        <app-icon name="star" [size]="17" style="color: #f59e0b" /> Favoritos
       </button>
       @for (c of catalog.activeCategories(); track c.id) {
         <button type="button" role="tab" class="tab" [class.active]="tab() === c.id" (click)="tab.set(c.id)" [style.--c]="c.color">
-          <span>{{ c.icon }}</span> {{ c.name }}
+          <app-cat-icon [icon]="c.icon" [color]="c.color" [size]="18" /> {{ c.name }}
         </button>
       }
       <button type="button" role="tab" class="tab" [class.active]="tab() === ALL" (click)="tab.set(ALL)" style="--c: #64748b">Todos</button>

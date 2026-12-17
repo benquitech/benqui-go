@@ -7,13 +7,14 @@ import { MoneyPipe } from '../core/money';
 import { Icon } from './icon';
 import { ToastService } from './toast';
 import { flagInvalid } from './invalid';
+import { PhoneField, phoneError } from './phone-field';
 
 const MAX_RESULTS = 6;
 
 /** Autocomplete para buscar o dar de alta (solo nombre y teléfono) un cliente sin salir de la venta. */
 @Component({
   selector: 'app-customer-picker',
-  imports: [FormsModule, Icon, MoneyPipe],
+  imports: [PhoneField, FormsModule, Icon, MoneyPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .combo { position: relative; flex: 1; min-width: 0; }
@@ -121,7 +122,7 @@ const MAX_RESULTS = 6;
           </div>
           <div class="field">
             <label for="cp-phone">Teléfono (opcional)</label>
-            <input id="cp-phone" class="input" inputmode="tel" placeholder="Ej.: 11 5555-5555" [(ngModel)]="newPhone" [ngModelOptions]="{ standalone: true }" (keydown.enter)="onCreateEnter($event)" />
+            <input appPhone id="cp-phone" class="input" [(ngModel)]="newPhone" [ngModelOptions]="{ standalone: true }" (keydown.enter)="onCreateEnter($event)" />
           </div>
         </div>
         <button class="btn btn-primary" type="button" [disabled]="saving()" (click)="create()"><app-icon name="check" [size]="18" /> Crear y elegir</button>
@@ -222,6 +223,8 @@ export class CustomerPicker {
       flagInvalid('cp-name', 'Escribí el nombre del cliente.', this.toast);
       return;
     }
+    const phoneMsg = phoneError(this.newPhone);
+    if (phoneMsg) return void flagInvalid('cp-phone', phoneMsg, this.toast);
     this.saving.set(true);
     this.api
       .save(null, { name: this.newName, phone: this.newPhone.trim() || null, document: null, address: null, creditLimit: null, notes: null })

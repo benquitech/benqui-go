@@ -71,7 +71,8 @@ export class Modal {
 
   protected onEscape(e: Event): void {
     // Solo cierra el modal de más arriba.
-    if (document.querySelector('app-dialog-host .dlg-backdrop')) return;
+    // Ni con un diálogo o una foto ampliada encima: Esc cierra eso primero.
+    if (document.querySelector('app-dialog-host .dlg-backdrop, .lightbox')) return;
     const all = document.querySelectorAll('app-modal');
     if (all[all.length - 1] === this.el.nativeElement) {
       e.stopPropagation();

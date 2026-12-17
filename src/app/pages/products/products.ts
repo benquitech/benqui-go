@@ -14,13 +14,14 @@ import { ProductFormModal } from './product-form-modal';
 import { StockModal } from './stock-modal';
 import { norm } from '../../core/text';
 import { WriteGuard } from '../../shared/write-guard';
+import { CategoryIcon } from '../../shared/category-icon';
 
 
 const isLow = (p: Product) => p.trackStock && p.minStock != null && p.stock <= p.minStock;
 
 @Component({
   selector: 'app-products',
-  imports: [WriteGuard, FormsModule, RouterLink, Icon, ProductThumb, MoneyPipe, QtyPipe, ProductFormModal, StockModal, BulkPriceModal],
+  imports: [CategoryIcon, WriteGuard, FormsModule, RouterLink, Icon, ProductThumb, MoneyPipe, QtyPipe, ProductFormModal, StockModal, BulkPriceModal],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './products.scss',
   templateUrl: './products.html',
@@ -92,7 +93,7 @@ export class Products {
   protected afterSave(): void {
     this.editing.set(undefined);
     this.pendingBarcode.set(null);
-    this.catalog.reloadProducts();
+    this.catalog.sync();
   }
 
   protected exportCsv(): void {

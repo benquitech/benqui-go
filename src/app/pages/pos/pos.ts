@@ -19,13 +19,14 @@ import { NumberField } from '../../shared/number-field';
 import { BranchSwitcher } from '../../shared/branch-switcher';
 import { AuthService } from '../../core/auth.service';
 import { RouterLink } from '@angular/router';
+import { CategoryIcon } from '../../shared/category-icon';
 
 const FAVORITES = '__fav';
 const ALL = '__all';
 
 @Component({
   selector: 'app-pos',
-  imports: [RouterLink, NumberField, FormsModule, DatePipe, Icon, Modal, ProductThumb, MoneyPipe, QtyPipe, PaymentModal, VariableItemModal],
+  imports: [CategoryIcon, RouterLink, NumberField, FormsModule, DatePipe, Icon, Modal, ProductThumb, MoneyPipe, QtyPipe, PaymentModal, VariableItemModal],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './pos.html',
   styleUrl: './pos.scss',
@@ -250,10 +251,11 @@ export class Pos {
           this.busy.set(false);
           this.paying.set(false);
           this.cart.clear();
+          // Venta nueva desde cero: sin la búsqueda anterior, con la grilla completa.
+          this.query.set('');
           this.lastSale.set(sale);
-          this.catalog.reloadProducts();
-          this.cash.refresh();
-          if (r.customerId) this.customers.refresh(); // cambió lo que debe
+          // La respuesta trae el stock nuevo, la caja y la deuda del cliente: no se vuelve a pedir nada.
+          this.catalog.applySale(sale, this.customers);
           this.catalog.settings.update((s) => (s ? { ...s, nextSaleNumber: sale.number + 1 } : s));
           if (this.catalog.settings()?.printTicket === 'ALWAYS') this.print(sale);
         },

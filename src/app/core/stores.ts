@@ -1,18 +1,23 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { Observable, forkJoin, map, tap } from 'rxjs';
-import { CashApi, CatalogApi, CustomersApi, SettingsApi } from './api';
-import { BusinessSettings, CashElsewhere, CashSummary, Category, Customer, PaymentMethod, Product } from './models';
+import { Observable, map, tap } from 'rxjs';
+import { CashApi, CatalogApi, CustomersApi } from './api';
+import { BusinessSettings, CashElsewhere, CashStatus, CashSummary, Category, Customer, PaymentMethod, Product, SaleEffects } from './models';
 import { norm } from './text';
 
 
 /**
  * Catálogo en memoria: productos, categorías, medios de pago y configuración.
- * Se carga una vez al entrar y se refresca después de cada cambio, así la venta busca al instante.
+ * Se carga una vez al entrar (GET /bootstrap, que trae también la caja) y después se actualiza solo
+ * con lo que cambió: el stock que devuelve cada venta y GET /products?updatedSince= (`sync`).
  */
 @Injectable({ providedIn: 'root' })
 export class CatalogStore {
   private readonly catalog = inject(CatalogApi);
-  private readonly settingsApi = inject(SettingsApi);
+  private readonly cash = inject(CashStore);
+  /** serverTime de la última consulta de productos: desde ahí pide los cambios. */
+  private since: string | null = null;
+  private syncing = false;
+  private lastSync = 0;
 
   readonly products = signal<Product[]>([]);
   readonly categories = signal<Category[]>([]);
@@ -30,26 +35,86 @@ export class CatalogStore {
   private readonly byBarcode = computed(() => new Map(this.activeProducts().filter((p) => p.barcode).map((p) => [p.barcode!, p])));
   private readonly byCode = computed(() => new Map(this.activeProducts().filter((p) => p.code).map((p) => [p.code!.toUpperCase(), p])));
 
+  /** Todo de una vez (GET /bootstrap): productos, categorías, medios de pago, configuración y caja. */
   load(): Observable<void> {
-    return forkJoin({
-      products: this.catalog.products(),
-      categories: this.catalog.categories(),
-      methods: this.settingsApi.paymentMethods(),
-      settings: this.settingsApi.get(),
-    }).pipe(
+    return this.catalog.bootstrap().pipe(
       tap((r) => {
         this.products.set(r.products);
         this.categories.set(r.categories);
-        this.paymentMethods.set(r.methods);
+        this.paymentMethods.set(r.paymentMethods);
         this.settings.set(r.settings);
+        this.cash.applyStatus(r.cashStatus);
+        this.since = r.serverTime;
+        this.lastSync = Date.now();
         this.loaded.set(true);
       }),
       map(() => undefined),
     );
   }
 
-  reloadProducts(): void {
-    this.catalog.products().subscribe((p) => this.products.set(p));
+  /**
+   * Trae solo los productos que cambiaron desde la última consulta (también el stock que movieron
+   * otras cajas) y los mezcla. Reemplaza volver a pedir el catálogo entero después de cada cambio.
+   */
+  sync(): void {
+    if (this.syncing) return;
+    if (!this.since) {
+      this.catalog.products().subscribe((p) => this.products.set(p));
+      return;
+    }
+    this.syncing = true;
+    this.catalog.productsSince(this.since).subscribe({
+      next: (d) => {
+        this.syncing = false;
+        this.since = d.serverTime;
+        this.lastSync = Date.now();
+        if (!d.products.length && !d.deletedIds.length) return;
+        const changed = new Map(d.products.map((p) => [p.id, p]));
+        const gone = new Set(d.deletedIds);
+        this.products.update((all) => {
+          const kept = all.filter((p) => !gone.has(p.id)).map((p) => changed.get(p.id) ?? p);
+          const known = new Set(all.map((p) => p.id));
+          return [...kept, ...d.products.filter((p) => !known.has(p.id) && !gone.has(p.id))];
+        });
+      },
+      error: () => (this.syncing = false),
+    });
+  }
+
+  /** Sincroniza si pasó un rato desde la última vez (al volver a la pestaña). */
+  syncIfStale(ms = 60_000): void {
+    if (this.loaded() && Date.now() - this.lastSync > ms) this.sync();
+  }
+
+  /** Stock nuevo que devolvió una venta o anulación. */
+  applyStock(list: { productId: string; stock: number }[] | undefined): void {
+    if (!list?.length) return;
+    const next = new Map(list.map((s) => [s.productId, s.stock]));
+    this.products.update((all) => all.map((p) => (next.has(p.id) ? { ...p, stock: next.get(p.id)! } : p)));
+  }
+
+  /** Alta o edición de un producto con la respuesta de la API. */
+  upsertProduct(p: Product): void {
+    this.products.update((all) => (all.some((x) => x.id === p.id) ? all.map((x) => (x.id === p.id ? p : x)) : [...all, p]));
+  }
+
+  upsertCategory(c: Category): void {
+    this.categories.update((all) =>
+      (all.some((x) => x.id === c.id) ? all.map((x) => (x.id === c.id ? c : x)) : [...all, c]).sort((a, b) => a.order - b.order),
+    );
+  }
+
+  /** Categoría borrada: sus productos quedan sin categoría (igual que en la API). */
+  removeCategory(id: string): void {
+    this.categories.update((all) => all.filter((c) => c.id !== id));
+    this.products.update((all) => all.map((p) => (p.categoryId === id ? { ...p, categoryId: null } : p)));
+  }
+
+  /** Aplica lo que devolvió una venta o anulación: stock, caja y deuda del cliente. */
+  applySale(e: SaleEffects, customers?: CustomersStore): void {
+    this.applyStock(e.stock);
+    if (e.cash !== undefined) this.cash.set(e.cash);
+    if (e.customer && customers) customers.setBalance(e.customer.id, e.customer.balance);
   }
 
   /** Coincidencia exacta por código de barras o código corto (lo que manda el lector o se tipea). */
@@ -115,6 +180,11 @@ export class CustomersStore {
     this.customers.update((all) => all.filter((x) => x.id !== id));
   }
 
+  /** Deuda nueva que devolvió una venta, anulación o cobro. */
+  setBalance(id: string, balance: number): void {
+    this.customers.update((all) => all.map((x) => (x.id === id ? { ...x, balance } : x)));
+  }
+
   /** Por nombre o documento (todas las palabras, sin acentos) o por teléfono (3+ dígitos). */
   search(raw: string): Customer[] {
     const words = norm(raw.trim()).split(/\s+/).filter(Boolean);
@@ -138,11 +208,13 @@ export class CashStore {
   readonly isOpen = computed(() => !!this.current());
 
   refresh(): void {
-    this.api.status().subscribe((s) => {
-      this.current.set(s.current);
-      this.openElsewhere.set(s.current ? null : s.openElsewhere);
-      this.loaded.set(true);
-    });
+    this.api.status().subscribe((s) => this.applyStatus(s));
+  }
+
+  applyStatus(s: CashStatus): void {
+    this.current.set(s.current);
+    this.openElsewhere.set(s.current ? null : s.openElsewhere);
+    this.loaded.set(true);
   }
 
   set(c: CashSummary | null): void {

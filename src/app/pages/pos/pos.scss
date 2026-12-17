@@ -122,8 +122,8 @@ kbd {
   gap: 6px;
   padding: 12px 8px 10px;
   border-radius: var(--radius-lg);
-  border: 1px solid var(--line);
-  border-top: 4px solid var(--c);
+  /* Borde fino en todo el contorno, apenas teñido con el color de la categoría. */
+  border: 1px solid color-mix(in srgb, var(--c) 30%, var(--line));
   background: var(--surface);
   box-shadow: var(--shadow);
   font: inherit;

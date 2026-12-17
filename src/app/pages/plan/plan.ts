@@ -13,6 +13,7 @@ import { flagInvalid } from '../../shared/invalid';
 import { Modal } from '../../shared/modal';
 import { ToastService } from '../../shared/toast';
 import { WriteGuard } from '../../shared/write-guard';
+import { PhoneField, phoneError } from '../../shared/phone-field';
 
 const PAYMENT_POLL_MS = 10_000;
 const PAYMENT_POLL_MAX_MS = 15 * 60_000;
@@ -29,7 +30,7 @@ const ALL_FEATURES: PlanFeature[] = ['sepa', 'arca'];
 /** Plan y suscripción del negocio: estado, uso de los límites, planes disponibles y sucursales. */
 @Component({
   selector: 'app-plan',
-  imports: [WriteGuard, FormsModule, DatePipe, MoneyPipe, Icon, Modal],
+  imports: [PhoneField, WriteGuard, FormsModule, DatePipe, MoneyPipe, Icon, Modal],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .page { max-width: 1000px; }
@@ -313,7 +314,7 @@ const ALL_FEATURES: PlanFeature[] = ['sepa', 'arca'];
           </div>
           <div class="field">
             <label for="br-phone">Teléfono</label>
-            <input id="br-phone" name="phone" class="input" [(ngModel)]="f.phone" inputmode="tel" />
+            <input appPhone id="br-phone" name="phone" class="input" [(ngModel)]="f.phone" />
           </div>
           @if (f.id && !f.isMain) {
             <label class="check">
@@ -609,6 +610,8 @@ export class PlanPage implements OnInit {
     const f = this.branchForm();
     if (!f) return;
     if (!f.name.trim()) return void flagInvalid('br-name', 'Escribí el nombre de la sucursal.', this.toast);
+    const phoneMsg = phoneError(f.phone);
+    if (phoneMsg) return void flagInvalid('br-phone', phoneMsg, this.toast);
     const input: { name: string; address: string | null; phone: string | null; isActive?: boolean } = {
       name: f.name.trim(),
       address: f.address.trim() || null,

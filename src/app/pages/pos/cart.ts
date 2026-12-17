@@ -14,7 +14,22 @@ export interface CartLine {
   customPrice: boolean;
 }
 
-/** Venta en curso. Vive en un servicio para no perderla al cambiar de pantalla. */
+/** Dónde se guarda la venta en curso: sessionStorage (por pestaña) sobrevive a una recarga de la página. */
+const STORAGE_KEY = 'benqui.cart';
+
+interface StoredCart {
+  /** Usuario y negocio dueños de la venta: si no coinciden, no se recupera. */
+  owner: string;
+  seq: number;
+  lines: CartLine[];
+  discount: number;
+  lastKey: number | null;
+}
+
+/**
+ * Venta en curso. Vive en un servicio para no perderla al cambiar de pantalla y se guarda en
+ * sessionStorage para no perderla si la página se recarga (F5, Chrome descarta la pestaña, etc.).
+ */
 @Injectable({ providedIn: 'root' })
 export class Cart {
   private seq = 0;
@@ -29,11 +44,37 @@ export class Cart {
   readonly isEmpty = computed(() => this.lines().length === 0);
 
   constructor() {
-    // La venta en curso es de quien la cargó: al cambiar de usuario (salir, entrar otro) se vacía.
     const auth = inject(AuthService);
+    // Texto (no el objeto usuario): renovar el token crea un usuario nuevo, pero no cambia de dueño.
+    const owner = computed(() => {
+      const u = auth.user();
+      const b = auth.business();
+      return u && b ? `${u.id}:${b.id}` : null;
+    });
+    // La venta en curso es de quien la cargó: al cambiar de usuario o negocio se vacía.
+    // Al entrar (o recargar) se recupera la que estaba guardada si es del mismo usuario y negocio.
     effect(() => {
-      auth.user();
-      untracked(() => this.clear());
+      const o = owner();
+      untracked(() => {
+        const saved = o ? readStored() : null;
+        if (saved?.owner === o) this.restore(saved);
+        else this.clear();
+        // Sin sesión (salió): la venta guardada no queda para el próximo que entre en esta pestaña.
+        if (!o) removeStored();
+      });
+    });
+    effect(() => {
+      const o = owner();
+      const lines = this.lines();
+      const discount = this.discount();
+      const lastKey = this.lastKey();
+      if (!o) return;
+      try {
+        if (!lines.length) removeStored();
+        else sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ owner: o, seq: this.seq, lines, discount, lastKey } satisfies StoredCart));
+      } catch {
+        // Sin almacenamiento (modo privado lleno, etc.): la venta sigue en memoria.
+      }
     });
   }
 
@@ -69,10 +110,34 @@ export class Cart {
     this.lastKey.set(null);
   }
 
+  private restore(c: StoredCart): void {
+    this.seq = Math.max(c.seq, ...c.lines.map((l) => l.key));
+    this.lines.set(c.lines);
+    this.discount.set(c.discount);
+    this.lastKey.set(c.lastKey);
+  }
+
   private push(l: Omit<CartLine, 'key'>): void {
     const key = ++this.seq;
     this.lines.update((ls) => [...ls, { ...l, key }]);
     this.lastKey.set(key);
+  }
+}
+
+function readStored(): StoredCart | null {
+  try {
+    const c = JSON.parse(sessionStorage.getItem(STORAGE_KEY) ?? 'null') as StoredCart | null;
+    return c && typeof c.owner === 'string' && Array.isArray(c.lines) ? c : null;
+  } catch {
+    return null;
+  }
+}
+
+function removeStored(): void {
+  try {
+    sessionStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // Sin almacenamiento: nada que borrar.
   }
 }
 

@@ -1,6 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, map } from 'rxjs';
+import { Observable, map, of, tap } from 'rxjs';
 import { environment } from '../../environments/environment';
 import {
   AutoDebit,
@@ -20,6 +20,7 @@ import { HttpContext } from '@angular/common/http';
 import { silent } from './loading';
 import { nums } from './http-api';
 
+const PLANS_TTL_MS = 10 * 60_000;
 const API = environment.apiUrl;
 
 export interface StaffInput {
@@ -133,8 +134,16 @@ export class AccountApi {
 
   // ---------- Plan ----------
 
+  /** Los planes casi no cambian: se piden una vez cada 10 minutos como mucho. */
+  private plansCache: { at: number; plans: Plan[] } | null = null;
+
   plans(): Observable<Plan[]> {
-    return this.http.get(`${API}/plans`, { context: new HttpContext().set(SKIP_AUTH, true) }).pipe(map((v) => nums<Plan[]>(v)));
+    const c = this.plansCache;
+    if (c && Date.now() - c.at < PLANS_TTL_MS) return of(c.plans);
+    return this.http.get(`${API}/plans`, { context: new HttpContext().set(SKIP_AUTH, true) }).pipe(
+      map((v) => nums<Plan[]>(v)),
+      tap((plans) => (this.plansCache = { at: Date.now(), plans })),
+    );
   }
 
   subscription(): Observable<SubscriptionDetail> {

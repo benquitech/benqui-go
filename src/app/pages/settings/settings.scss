@@ -128,6 +128,9 @@ tr.off td {
 }
 .emoji {
   height: 40px;
+  display: grid;
+  place-items: center;
+  color: var(--text-2);
   font-size: 1.3rem;
   border-radius: 8px;
   border: 1px solid var(--line);
@@ -141,10 +144,6 @@ tr.off td {
     background: var(--primary-soft);
     box-shadow: inset 0 0 0 1px var(--primary);
   }
-}
-.emoji-input {
-  margin-top: 6px;
-  max-width: 160px;
 }
 
 .colors {

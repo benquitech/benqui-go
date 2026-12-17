@@ -4,9 +4,14 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { EnvironmentProviders, Injectable, Provider, inject, makeEnvironmentProviders } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { environment } from '../../environments/environment';
+import { silent } from './loading';
 import { CashApi, CatalogApi, CustomersApi, ReportsApi, SalesApi, SettingsApi } from './api';
 import {
   AccountMovement,
+  Bootstrap,
+  CustomerPaymentResult,
+  ProductsDelta,
+  SaleResult,
   BulkPriceInput,
   BusinessSettings,
   CashMovementType,
@@ -94,6 +99,18 @@ class HttpCatalogApi extends CatalogApi {
   products(): Observable<Product[]> {
     return this.http.get(`${API}/products`).pipe(toNums<Product[]>());
   }
+  productsSince(since: string): Observable<ProductsDelta> {
+    return this.http.get(`${API}/products`, { params: { updatedSince: since }, context: silent() }).pipe(toNums<ProductsDelta>());
+  }
+  bootstrap(): Observable<Bootstrap> {
+    return this.http.get<any>(`${API}/bootstrap`).pipe(
+      map((v) => {
+        const b = nums<Bootstrap>({ ...v, cashStatus: undefined });
+        const cs = v.cashStatus ?? {};
+        return { ...b, cashStatus: { current: cs.current ? nums<CashSummary>(cs.current) : null, openElsewhere: cs.openElsewhere ?? null } };
+      }),
+    );
+  }
   saveProduct(id: string | null, input: ProductInput): Observable<Product> {
     if (id) {
       // initialStock solo vale al crear; el stock después se mueve con ingresos y ajustes.
@@ -160,8 +177,8 @@ class HttpCashApi extends CashApi {
 @Injectable()
 class HttpSalesApi extends SalesApi {
   private readonly http = inject(HttpClient);
-  create(input: SaleInput): Observable<Sale> {
-    return this.http.post(`${API}/sales`, input).pipe(toNums<Sale>());
+  create(input: SaleInput): Observable<SaleResult> {
+    return this.http.post(`${API}/sales`, input).pipe(toNums<SaleResult>());
   }
   list(query: { from?: string; to?: string; search?: string; page?: number; limit?: number }): Observable<Page<Sale>> {
     let params = new HttpParams();
@@ -173,8 +190,8 @@ class HttpSalesApi extends SalesApi {
   get(id: string): Observable<Sale> {
     return this.http.get(`${API}/sales/${id}`).pipe(toNums<Sale>());
   }
-  void(id: string, reason: string): Observable<Sale> {
-    return this.http.post(`${API}/sales/${id}/void`, { reason }).pipe(toNums<Sale>());
+  void(id: string, reason: string): Observable<SaleResult> {
+    return this.http.post(`${API}/sales/${id}/void`, { reason }).pipe(toNums<SaleResult>());
   }
 }
 
@@ -195,8 +212,8 @@ class HttpCustomersApi extends CustomersApi {
   movements(id: string): Observable<AccountMovement[]> {
     return this.http.get(`${API}/customers/${id}/movements`).pipe(toNums<AccountMovement[]>());
   }
-  registerPayment(id: string, input: { amount: number; paymentMethodId: string; notes: string | null }): Observable<Customer> {
-    return this.http.post(`${API}/customers/${id}/payments`, input).pipe(toNums<Customer>());
+  registerPayment(id: string, input: { amount: number; paymentMethodId: string; notes: string | null }): Observable<CustomerPaymentResult> {
+    return this.http.post(`${API}/customers/${id}/payments`, input).pipe(toNums<CustomerPaymentResult>());
   }
 }
 

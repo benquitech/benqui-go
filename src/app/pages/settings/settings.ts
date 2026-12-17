@@ -14,12 +14,10 @@ import { ToastService } from '../../shared/toast';
 import { flagInvalid } from '../../shared/invalid';
 import { NumberField } from '../../shared/number-field';
 import { WriteGuard } from '../../shared/write-guard';
+import { CATEGORY_ICONS, CATEGORY_ICON_KEYS, CategoryIcon } from '../../shared/category-icon';
+import { PhoneField, phoneError } from '../../shared/phone-field';
 
-const EMOJIS = [
-  '🥤', '🧃', '🍺', '🍷', '☕', '🍬', '🍫', '🍭', '🍪', '🥨', '🍦', '🥛',
-  '🧀', '🍞', '🛒', '🚬', '🧴', '🧼', '🧻', '💊', '🩹', '👶', '🐶', '🔋',
-  '📱', '🎁', '✏️', '🍕',
-];
+const EMOJIS = CATEGORY_ICON_KEYS;
 const COLORS = ['#0ea5e9', '#ec4899', '#f59e0b', '#64748b', '#84cc16', '#38bdf8', '#a78bfa', '#14b8a6', '#f97316', '#ef4444', '#22c55e'];
 
 interface CategoryForm {
@@ -31,7 +29,7 @@ interface CategoryForm {
 
 @Component({
   selector: 'app-settings',
-  imports: [WriteGuard, NumberField, FormsModule, Icon, Modal],
+  imports: [PhoneField, CategoryIcon, WriteGuard, NumberField, FormsModule, Icon, Modal],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './settings.scss',
   templateUrl: './settings.html',
@@ -46,6 +44,9 @@ export class Settings {
   protected readonly catalog = inject(CatalogStore);
   protected readonly provinces = PROVINCES;
   protected readonly emojis = EMOJIS;
+  protected iconLabel(key: string): string {
+    return CATEGORY_ICONS[key]?.label ?? key;
+  }
   protected readonly colors = COLORS;
 
   /** Copia editable de la configuración. */
@@ -60,6 +61,8 @@ export class Settings {
       flagInvalid('s-name', 'Escribí el nombre del negocio: sale en el ticket.', this.toast);
       return;
     }
+    const phoneMsg = phoneError(this.form.phone);
+    if (phoneMsg) return void flagInvalid('s-phone', phoneMsg, this.toast);
     const f = this.form;
     const clean = (v: string | null) => v?.trim() || null;
     this.saving.set(true);
@@ -134,10 +137,10 @@ export class Settings {
     const existing = e.id ? this.catalog.categories().find((c) => c.id === e.id) : null;
     const order = existing?.order ?? Math.max(0, ...this.catalog.categories().map((c) => c.order)) + 1;
     this.catalogApi.saveCategory(e.id, { ...this.catForm, icon: this.catForm.icon.trim() || '📦', order }).subscribe({
-      next: () => {
+      next: (saved) => {
         this.editingCat.set(null);
         this.toast.success(e.id ? 'Categoría actualizada.' : 'Categoría creada.');
-        this.catalog.load().subscribe();
+        this.catalog.upsertCategory(saved);
       },
       error: (err) => this.toast.error(err),
     });
@@ -156,7 +159,7 @@ export class Settings {
       next: () => {
         this.editingCat.set(null);
         this.toast.success('Categoría borrada.');
-        this.catalog.load().subscribe();
+        this.catalog.removeCategory(c.id);
       },
       error: (e) => this.toast.error(e),
     });

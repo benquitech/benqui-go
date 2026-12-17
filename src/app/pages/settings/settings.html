@@ -16,7 +16,7 @@
         </div>
         <div class="field">
           <label for="s-phone">Teléfono</label>
-          <input id="s-phone" name="phone" class="input" [(ngModel)]="form.phone" inputmode="tel" />
+          <input appPhone id="s-phone" name="phone" class="input" [(ngModel)]="form.phone" />
         </div>
         <div class="field">
           <label for="s-addr">Dirección</label>
@@ -121,7 +121,7 @@
     <div class="cats">
       @for (c of catalog.categories(); track c.id) {
         <button appWrite type="button" class="cat" [style.--c]="c.color" [class.off]="!c.isActive" (click)="editCategory(c)">
-          <span class="cat-icon">{{ c.icon }}</span>
+          <span class="cat-icon"><app-cat-icon [icon]="c.icon" [color]="c.color" [size]="20" /></span>
           <span class="grow">
             <strong>{{ c.name }}</strong>
             <span class="small muted block">{{ productCount(c) }} producto{{ productCount(c) === 1 ? '' : 's' }}{{ c.isActive ? '' : ' · oculta' }}</span>
@@ -168,7 +168,7 @@
   <app-modal [title]="e.id ? 'Editar categoría' : 'Nueva categoría'" [width]="500" (closed)="editingCat.set(null)">
     <form id="cat-form" class="stack" (ngSubmit)="saveCategory()">
       <div class="preview" [style.--c]="catForm.color">
-        <span class="cat-icon big">{{ catForm.icon || '📦' }}</span>
+        <span class="cat-icon big"><app-cat-icon [icon]="catForm.icon" [color]="catForm.color" [size]="30" /></span>
         <strong>{{ catForm.name || 'Nombre de la categoría' }}</strong>
       </div>
       <div class="field">
@@ -176,13 +176,12 @@
         <input id="cat-name" name="name" class="input" [(ngModel)]="catForm.name" autofocus required />
       </div>
       <div class="field">
-        <span class="label">Emoji</span>
+        <span class="label">Ícono</span>
         <div class="emoji-grid">
           @for (em of emojis; track em) {
-            <button type="button" class="emoji" [class.active]="catForm.icon === em" (click)="catForm.icon = em" [attr.aria-label]="'Usar ' + em">{{ em }}</button>
+            <button type="button" class="emoji" [class.active]="catForm.icon === em" (click)="catForm.icon = em" [title]="iconLabel(em)" [attr.aria-label]="'Ícono ' + iconLabel(em)"><app-cat-icon [icon]="em" [size]="22" /></button>
           }
         </div>
-        <input name="icon" class="input emoji-input" [(ngModel)]="catForm.icon" maxlength="8" aria-label="Otro emoji" placeholder="O pegá otro" />
       </div>
       <div class="field">
         <span class="label">Color</span>

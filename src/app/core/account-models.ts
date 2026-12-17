@@ -23,6 +23,8 @@ export interface SubscriptionInfo {
   features: PlanFeature[];
   maxUsers: number;
   maxBranches: number;
+  /** Resumen del débito automático de Mercado Pago (viene en /auth/me). */
+  autoDebit?: { active: boolean; status: 'pending' | 'authorized' | 'paused' | 'cancelled' | null } | null;
 }
 
 export interface BranchRef {

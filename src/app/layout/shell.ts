@@ -299,10 +299,15 @@ export class Shell {
 
   private autoDebitLoaded: Promise<void> = Promise.resolve();
 
-  /** Solo cuando hay algo que avisar (prueba por terminar o vencida): consulta si ya tiene débito automático. */
+  /**
+   * ¿Ya tiene débito automático? Viene en la sesión (/auth/me). Con una sesión guardada de antes de
+   * ese campo, y solo si hay algo que avisar, se consulta GET /subscription.
+   */
   private async loadAutoDebit(): Promise<void> {
     const s = this.auth.subscription();
-    if (s && s.effectiveStatus !== 'ACTIVE' && !(s.effectiveStatus === 'TRIAL' && s.daysLeft > TRIAL_WARNING_DAYS)) {
+    if (s?.autoDebit !== undefined) {
+      this.autoDebitActive.set(!!s.autoDebit?.active);
+    } else if (s && s.effectiveStatus !== 'ACTIVE' && !(s.effectiveStatus === 'TRIAL' && s.daysLeft > TRIAL_WARNING_DAYS)) {
       const d = await firstValueFrom(this.accountApi.subscription()).catch(() => null);
       this.autoDebitActive.set(!!d?.autoDebit?.active);
     }
@@ -347,16 +352,23 @@ export class Shell {
 
   constructor() {
     this.load();
-    this.autoDebitLoaded = this.loadAutoDebit();
-    // Rol, plan y sucursales al día (pudieron cambiar desde otro dispositivo).
-    this.auth.reloadContext().subscribe({ error: () => undefined });
+    // Rol, plan, sucursales y débito automático al día (pudieron cambiar desde otro dispositivo).
+    this.autoDebitLoaded = firstValueFrom(this.auth.reloadContext())
+      .catch(() => null)
+      .then(() => this.loadAutoDebit());
     const sub = this.router.events.pipe(filter((e) => e instanceof NavigationEnd)).subscribe((e) => {
       this.tours.end();
       this.menuOpen.set(false);
       this.section.set(this.sectionOf(e.urlAfterRedirects));
       this.startTour(false);
     });
-    inject(DestroyRef).onDestroy(() => sub.unsubscribe());
+    // Al volver a la pestaña: trae solo los productos que cambiaron (stock vendido por otras cajas, precios).
+    const onVisible = () => document.visibilityState === 'visible' && this.catalog.syncIfStale();
+    document.addEventListener('visibilitychange', onVisible);
+    inject(DestroyRef).onDestroy(() => {
+      sub.unsubscribe();
+      document.removeEventListener('visibilitychange', onVisible);
+    });
     // Primera pantalla: espera a que el catálogo y la caja estén cargados.
     let checked = false;
     effect(() => {
@@ -368,8 +380,8 @@ export class Shell {
 
   protected load(): void {
     this.loadError.set(false);
+    // GET /bootstrap: catálogo, configuración y caja en una sola consulta.
     this.catalog.load().subscribe({ error: () => this.loadError.set(true) });
-    this.cash.refresh();
   }
 
   /**

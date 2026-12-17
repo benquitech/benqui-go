@@ -1,5 +1,9 @@
 import { Observable } from 'rxjs';
 import {
+  Bootstrap,
+  CustomerPaymentResult,
+  ProductsDelta,
+  SaleResult,
   AccountMovement,
   BulkPriceInput,
   BusinessSettings,
@@ -49,6 +53,10 @@ export abstract class CatalogApi {
   abstract deleteCategory(id: string): Observable<void>;
   /** Catálogo completo: en un negocio chico son cientos de productos, el front lo cachea para buscar al instante. */
   abstract products(): Observable<Product[]>;
+  /** Solo los productos creados, modificados o borrados desde `since` (el serverTime anterior). */
+  abstract productsSince(since: string): Observable<ProductsDelta>;
+  /** Productos, categorías, medios de pago, configuración y caja en una sola consulta. */
+  abstract bootstrap(): Observable<Bootstrap>;
   abstract saveProduct(id: string | null, input: ProductInput): Observable<Product>;
   abstract deleteProduct(id: string): Observable<void>;
   abstract bulkPrice(input: BulkPriceInput): Observable<{ updated: number }>;
@@ -81,10 +89,10 @@ export abstract class CashApi {
 }
 
 export abstract class SalesApi {
-  abstract create(input: SaleInput): Observable<Sale>;
+  abstract create(input: SaleInput): Observable<SaleResult>;
   abstract list(query: { from?: string; to?: string; search?: string; page?: number; limit?: number }): Observable<Page<Sale>>;
   abstract get(id: string): Observable<Sale>;
-  abstract void(id: string, reason: string): Observable<Sale>;
+  abstract void(id: string, reason: string): Observable<SaleResult>;
 }
 
 export abstract class CustomersApi {
@@ -92,7 +100,7 @@ export abstract class CustomersApi {
   abstract save(id: string | null, input: CustomerInput): Observable<Customer>;
   abstract delete(id: string): Observable<void>;
   abstract movements(id: string): Observable<AccountMovement[]>;
-  abstract registerPayment(id: string, input: { amount: number; paymentMethodId: string; notes: string | null }): Observable<Customer>;
+  abstract registerPayment(id: string, input: { amount: number; paymentMethodId: string; notes: string | null }): Observable<CustomerPaymentResult>;
 }
 
 export abstract class ReportsApi {

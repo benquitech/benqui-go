@@ -13,6 +13,9 @@ import { PlanUpsell } from '../../shared/plan-upsell';
 import { ProductFormModal } from '../products/product-form-modal';
 import { RefMatch, UpdatePricesModal, priceDiff } from './update-prices-modal';
 import { WriteGuard } from '../../shared/write-guard';
+import { ProductThumb } from '../../shared/product-thumb';
+import { resizeImage } from '../../shared/image';
+import { CategoryIcon } from '../../shared/category-icon';
 
 const PAGE_SIZE = 40;
 /** Espera después de la última tecla antes de buscar en SEPA. */
@@ -25,7 +28,7 @@ const SEARCH_DELAY_MS = 750;
  */
 @Component({
   selector: 'app-prices',
-  imports: [WriteGuard, FormsModule, DatePipe, Icon, MoneyPipe, PlanUpsell, ProductFormModal, UpdatePricesModal],
+  imports: [CategoryIcon, WriteGuard, ProductThumb, FormsModule, DatePipe, Icon, MoneyPipe, PlanUpsell, ProductFormModal, UpdatePricesModal],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .filters { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; }
@@ -40,7 +43,10 @@ const SEARCH_DELAY_MS = 750;
     }
     .cat.active { background: color-mix(in srgb, var(--c) 18%, white); border-color: var(--c); }
     .cat .n { font-weight: 500; color: var(--muted); font-size: 0.8rem; }
+    .prod-row { display: flex; align-items: center; gap: 10px; }
     .prod { display: flex; flex-direction: column; min-width: 220px; }
+    .photo-admin { display: flex; gap: 10px; }
+    .link { background: none; border: 0; padding: 0; color: var(--primary); cursor: pointer; font: inherit; }
     .prod-name { font-weight: 600; }
     .meta { font-variant-numeric: tabular-nums; }
     .cat-chip { --c: #94a3b8; background: color-mix(in srgb, var(--c) 14%, white); border-color: color-mix(in srgb, var(--c) 35%, white); }
@@ -141,7 +147,7 @@ const SEARCH_DELAY_MS = 750;
               [attr.aria-selected]="category() === c.slug"
               (click)="selectCategory(c.slug)"
             >
-              {{ c.icon }} {{ c.name }} <span class="n">{{ c.productCount }}</span>
+              <app-cat-icon [icon]="c.icon" [color]="c.color" [size]="16" /> {{ c.name }} <span class="n">{{ c.productCount }}</span>
             </button>
           }
         </div>
@@ -165,16 +171,30 @@ const SEARCH_DELAY_MS = 750;
                 @for (p of visibleRows(); track p.id; let first = $first) {
                   <tr [attr.data-tour]="first ? 'prices-row' : null">
                     <td>
-                      <div class="prod">
-                        <span class="prod-name">{{ p.name }}</span>
-                        <span class="muted small meta">
-                          {{ p.brand?.name ?? '' }}{{ p.brand && p.presentation ? ' · ' : '' }}{{ p.presentation ?? '' }} · {{ p.barcode }}
-                        </span>
+                      <div class="prod-row">
+                        <app-product-thumb [product]="p" [category]="$any(p.category)" [size]="44" [attr.title]="p.imageCredit ? 'Foto: ' + p.imageCredit : null" />
+                        <div class="prod">
+                          <span class="prod-name">{{ p.name }}</span>
+                          <span class="muted small meta">
+                            {{ p.brand?.name ?? '' }}{{ p.brand && p.presentation ? ' · ' : '' }}{{ p.presentation ?? '' }} · {{ p.barcode }}
+                          </span>
+                          @if (superAdmin()) {
+                            <span class="photo-admin">
+                              <label class="link small">
+                                {{ photoBusy() === p.id ? 'Subiendo…' : p.imageUrl ? 'Cambiar foto' : 'Agregar foto' }}
+                                <input type="file" accept="image/*" hidden [disabled]="photoBusy() === p.id" (change)="onCatalogPhoto(p, $event)" />
+                              </label>
+                              @if (p.imageUrl) {
+                                <button type="button" class="link small danger-text" [disabled]="photoBusy() === p.id" (click)="setCatalogPhoto(p, null)">Quitar</button>
+                              }
+                            </span>
+                          }
+                        </div>
                       </div>
                     </td>
                     <td>
                       @if (p.category; as c) {
-                        <span class="chip cat-chip" [style.--c]="c.color">{{ c.icon }} {{ c.name }}</span>
+                        <span class="chip cat-chip" [style.--c]="c.color"><app-cat-icon [icon]="c.icon" [color]="c.color" [size]="14" /> {{ c.name }}</span>
                       }
                     </td>
                     <td class="right num strong" [title]="p.priceProvince ? 'Mediana en ' + (ref.provinceName() ?? p.priceProvince) : 'Mediana nacional'">
@@ -310,6 +330,37 @@ export class Prices implements OnInit {
   protected readonly category = signal<string | null>(null);
   protected readonly query = signal('');
   protected readonly rows = signal<RefProduct[]>([]);
+  /** Administrador de la plataforma: puede cambiar las fotos del catálogo. */
+  protected readonly superAdmin = computed(() => !!this.auth.account()?.isSuperAdmin);
+  protected readonly photoBusy = signal<string | null>(null);
+
+  protected async onCatalogPhoto(p: RefProduct, e: Event): Promise<void> {
+    const el = e.target as HTMLInputElement;
+    const file = el.files?.[0];
+    el.value = '';
+    if (!file) return;
+    try {
+      // Máx. 500 KB en la API: a 400 px en JPEG queda muy por debajo.
+      this.setCatalogPhoto(p, await resizeImage(file, 400));
+    } catch (err) {
+      this.toast.error(err);
+    }
+  }
+
+  protected setCatalogPhoto(p: RefProduct, imageUrl: string | null): void {
+    this.photoBusy.set(p.id);
+    this.ref.setImage(p.id, imageUrl).subscribe({
+      next: (u) => {
+        this.photoBusy.set(null);
+        this.rows.update((list) => list.map((r) => (r.id === p.id ? { ...r, imageUrl: u.imageUrl, imageCredit: u.imageCredit } : r)));
+        this.toast.success(imageUrl ? 'Foto del catálogo actualizada.' : 'Foto del catálogo quitada.');
+      },
+      error: (err) => {
+        this.photoBusy.set(null);
+        this.toast.error(err);
+      },
+    });
+  }
   protected readonly total = signal(0);
   protected readonly loading = signal(false);
   protected readonly failed = signal(false);
@@ -358,7 +409,7 @@ export class Prices implements OnInit {
 
   protected afterUpdate(): void {
     this.updating.set(null);
-    this.catalog.reloadProducts();
+    this.catalog.sync();
   }
 
   /** Cambia el precio de un producto propio al de referencia (un clic, sin redondeo). */
@@ -368,7 +419,7 @@ export class Prices implements OnInit {
       next: () => {
         this.busyId.set(null);
         this.toast.success(`${name}: ${money(before)} → ${money(price)}.`);
-        this.catalog.reloadProducts();
+        this.catalog.sync();
       },
       error: (e) => {
         this.busyId.set(null);
@@ -418,7 +469,7 @@ export class Prices implements OnInit {
 
   protected afterAdd(): void {
     this.adding.set(null);
-    this.catalog.reloadProducts();
+    this.catalog.sync();
   }
 
   private fetch(append: boolean): void {

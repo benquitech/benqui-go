@@ -68,6 +68,8 @@ export interface Product {
   name: string;
   categoryId: string | null;
   imageUrl: string | null;
+  /** "Open Food Facts" / "Open Beauty Facts" si la foto viene del catálogo: se muestra "Foto: …". */
+  imageCredit?: string | null;
   saleUnit: SaleUnit;
   costPrice: number | null;
   salePrice: number;
@@ -273,4 +275,37 @@ export interface DailyReport {
   /** Ventas de cada usuario (del mayor al menor). */
   byUser?: { userId: string; name: string; salesCount: number; total: number }[];
   topProducts: { description: string; quantity: number; total: number }[];
+}
+
+// ---------- Menos consultas (FRONT_SISTEMA.md, "Menos consultas") ----------
+
+/** Lo que cambió con una venta o anulación, para no volver a pedir productos, caja ni clientes. */
+export interface SaleEffects {
+  /** Stock nuevo de los productos de la venta que llevan stock (en la sucursal de la venta). */
+  stock?: { productId: string; stock: number }[];
+  /** La caja del usuario después de la operación (igual que GET /cash/current). */
+  cash?: CashSummary | null;
+  /** Deuda nueva del cliente, si la venta tiene cliente. */
+  customer?: { id: string; balance: number } | null;
+}
+export type SaleResult = Sale & SaleEffects;
+
+/** POST /customers/:id/payments: el cliente y la caja después del cobro. */
+export type CustomerPaymentResult = Customer & { cash?: CashSummary | null };
+
+/** GET /products?updatedSince=: lo que cambió desde la última consulta. */
+export interface ProductsDelta {
+  products: Product[];
+  deletedIds: string[];
+  serverTime: string;
+}
+
+/** GET /bootstrap: todo lo que hace falta al entrar, en una sola consulta. */
+export interface Bootstrap {
+  products: Product[];
+  categories: Category[];
+  paymentMethods: PaymentMethod[];
+  settings: BusinessSettings;
+  cashStatus: CashStatus;
+  serverTime: string;
 }

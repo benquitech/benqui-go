@@ -68,6 +68,11 @@ export class Pos {
   protected readonly editingUnit = computed(() => this.cart.lines().find((l) => l.key === this.editQty())?.saleUnit ?? 'UNIT');
   /** Resalta la tarjeta "Abrir caja" cuando se intenta vender con la caja cerrada. */
   protected readonly flashCash = signal(false);
+  /** Modal para abrir la caja (se abre desde el aviso de arriba o al intentar vender con la caja cerrada). */
+  protected readonly cashOpening = signal(false);
+  /** Pantalla de celular (misma medida que el CSS): ahí el aviso de caja va en la franja de abajo. */
+  private readonly mobileQuery = window.matchMedia('(max-width: 720px)');
+  protected readonly mobile = signal(this.mobileQuery.matches);
   protected openingRaw = '';
   protected discountRaw = '';
   protected qtyRaw = '';
@@ -78,7 +83,7 @@ export class Pos {
   /** Suscripción vencida: el sistema queda en solo lectura, no se puede vender. */
   protected readonly expired = this.auth.isExpired;
   protected readonly cashBlocked = computed(() => this.expired() || !!this.cashElsewhere() || this.cashRequired());
-  protected readonly modalOpen = computed(() => !!this.variable() || this.paying() || !!this.lastSale() || this.discountOpen() || this.editQty() != null);
+  protected readonly modalOpen = computed(() => !!this.variable() || this.paying() || !!this.lastSale() || this.discountOpen() || this.editQty() != null || this.cashOpening());
 
   /** Cuánto de cada producto ya está en la venta: se muestra en su tarjeta. */
   protected readonly inCart = computed(() => {
@@ -111,7 +116,12 @@ export class Pos {
       observer.observe(el);
       queueMicrotask(() => this.updateTabArrows());
     });
-    inject(DestroyRef).onDestroy(() => observer.disconnect());
+    const onMedia = (e: MediaQueryListEvent) => this.mobile.set(e.matches);
+    this.mobileQuery.addEventListener('change', onMedia);
+    inject(DestroyRef).onDestroy(() => {
+      observer.disconnect();
+      this.mobileQuery.removeEventListener('change', onMedia);
+    });
   }
 
   // ---------- Pestañas de categorías ----------
@@ -199,7 +209,11 @@ export class Pos {
     if (this.expired())
       this.toast.warning(this.auth.isOwner() ? 'Tu suscripción venció: no se puede vender hasta que pagues el plan.' : 'La suscripción del negocio venció: no se puede vender. Avisale al dueño del negocio.');
     else if (other) this.toast.warning(`Tu caja está abierta en ${other.branchName}. Cambiá a esa sucursal o cerrala para vender acá.`);
-    else this.toast.warning('No tenés la caja abierta. Escribí con cuánto cambio arrancás y tocá "Abrir caja" para empezar a vender.');
+    else if (this.mobile()) {
+      // Celular: solo falta abrir la caja, se pide el cambio inicial directamente.
+      this.cashOpening.set(true);
+      return false;
+    } else this.toast.warning('No tenés la caja abierta. Escribí con cuánto cambio arrancás y tocá "Abrir caja" para empezar a vender.');
     this.flashCash.set(false);
     setTimeout(() => {
       this.flashCash.set(true);
@@ -335,15 +349,22 @@ export class Pos {
   }
 
   protected openCash(): void {
+    if (this.busy()) return;
     const amount = parseAmount(this.openingRaw) ?? 0;
+    this.busy.set(true);
     this.cashApi.open(amount).subscribe({
       next: (c) => {
+        this.busy.set(false);
         this.cash.set(c);
         this.openingRaw = '';
+        this.cashOpening.set(false);
         this.toast.success('Caja abierta. ¡Buenas ventas!');
         this.focusSearch();
       },
-      error: (e) => this.toast.error(e),
+      error: (e) => {
+        this.busy.set(false);
+        this.toast.error(e);
+      },
     });
   }
 
@@ -392,6 +413,7 @@ export class Pos {
     this.paying.set(false);
     this.discountOpen.set(false);
     this.editQty.set(null);
+    this.cashOpening.set(false);
     this.focusSearch();
   }
 

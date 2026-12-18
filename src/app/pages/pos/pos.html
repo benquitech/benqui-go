@@ -105,7 +105,39 @@
   </div>
 </section>
 
-<aside class="ticket" aria-label="Venta en curso" [class.idle]="cart.isEmpty() && !cashBlocked()">
+<aside class="ticket" aria-label="Venta en curso" [class.idle]="cart.isEmpty()" [class.blocked]="cashBlocked()">
+  <!-- Celular: aviso de caja en la franja de abajo (en escritorio se usa la tarjeta sobre la venta). -->
+  @if (expired()) {
+    <div class="cash-alert danger" [attr.data-tour]="mobile() ? 'cash-open' : null" [class.flash]="flashCash()">
+      <span class="ca-icon"><app-icon name="alert" [size]="20" /></span>
+      <div class="ca-text">
+        <strong>Tu suscripción venció</strong>
+        <span>{{ auth.isOwner() ? 'Pagá el plan para seguir vendiendo.' : 'Avisale al dueño del negocio.' }}</span>
+      </div>
+      @if (auth.isOwner()) {
+        <a class="ca-btn" routerLink="/plan/pagar">Pagar</a>
+      }
+    </div>
+  } @else if (cashElsewhere(); as other) {
+    <div class="cash-alert" [attr.data-tour]="mobile() ? 'cash-open' : null" [class.flash]="flashCash()">
+      <span class="ca-icon"><app-icon name="store" [size]="20" /></span>
+      <div class="ca-text">
+        <strong>Tu caja está en {{ other.branchName }}</strong>
+        <span>Cambiá de sucursal o cerrala.</span>
+      </div>
+      <button type="button" class="ca-btn" (click)="branches.go(other.branchId)">Ir allá</button>
+    </div>
+  } @else if (cashRequired()) {
+    <div class="cash-alert" [attr.data-tour]="mobile() ? 'cash-open' : null" [class.flash]="flashCash()">
+      <span class="ca-icon"><app-icon name="lock" [size]="20" /></span>
+      <div class="ca-text">
+        <strong>Caja cerrada</strong>
+        <span>Abrila para empezar a vender.</span>
+      </div>
+      <button type="button" class="ca-btn" (click)="cashOpening.set(true)">Abrir caja</button>
+    </div>
+  }
+
   <header class="ticket-head">
     <div>
       <h2>Venta actual</h2>
@@ -167,7 +199,7 @@
 
   @if (expired()) {
     <div class="cash-closed">
-      <div class="cash-card" data-tour="cash-open" [class.flash]="flashCash()">
+      <div class="cash-card" [attr.data-tour]="mobile() ? null : 'cash-open'" [class.flash]="flashCash()">
         <span class="big-emoji">⏸️</span>
         <h2>Tu suscripción venció</h2>
         @if (auth.isOwner()) {
@@ -180,7 +212,7 @@
     </div>
   } @else if (cashElsewhere(); as other) {
     <div class="cash-closed">
-      <div class="cash-card" data-tour="cash-open" [class.flash]="flashCash()">
+      <div class="cash-card" [attr.data-tour]="mobile() ? null : 'cash-open'" [class.flash]="flashCash()">
         <span class="big-emoji">🏪</span>
         <h2>Tu caja está en {{ other.branchName }}</h2>
         <p class="muted">
@@ -192,7 +224,7 @@
     </div>
   } @else if (cashRequired()) {
     <div class="cash-closed">
-      <div class="cash-card" data-tour="cash-open" [class.flash]="flashCash()">
+      <div class="cash-card" [attr.data-tour]="mobile() ? null : 'cash-open'" [class.flash]="flashCash()">
         <span class="big-emoji">🔒</span>
         <h2>Abrí tu caja</h2>
         <p class="muted">Cada usuario vende con su propia caja. Ingresá con cuánto cambio arrancás y empezá a vender.</p>
@@ -204,6 +236,20 @@
     </div>
   }
 </aside>
+
+@if (cashOpening()) {
+  <app-modal title="Abrir caja" [width]="400" (closed)="closeModals()">
+    <form id="open-cash-form" class="open-cash" (ngSubmit)="openCash()">
+      <p class="muted">Cada usuario vende con su propia caja. Escribí con cuánto cambio arrancás (o dejalo en $ 0).</p>
+      <label for="opening">Cambio inicial</label>
+      <input appNumber id="opening" class="input input-lg input-money" name="opening" inputmode="decimal" placeholder="$ 0" [(ngModel)]="openingRaw" autofocus autocomplete="off" />
+    </form>
+    <div modal-footer>
+      <button type="button" class="btn" (click)="closeModals()">Cancelar</button>
+      <button type="submit" form="open-cash-form" class="btn btn-primary" [disabled]="busy()">Abrir caja</button>
+    </div>
+  </app-modal>
+}
 
 @if (variable(); as v) {
   <app-variable-item-modal [product]="v.product" (done)="onVariable($event)" (cancel)="closeModals()" />

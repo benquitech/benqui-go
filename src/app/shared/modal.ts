@@ -27,7 +27,7 @@ import { Icon } from './icon';
     header h2 { margin-right: auto; font-size: 1.25rem; font-weight: 800; letter-spacing: -0.02em; }
     .body { padding: 20px 22px; overflow-y: auto; }
     :host ::ng-deep [modal-footer] {
-      display: flex; justify-content: flex-end; gap: 8px; padding: 14px 22px 18px;
+      display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding: 14px 22px 18px;
       border-top: 1px solid var(--line); background: var(--surface);
       border-radius: 0 0 20px 20px;
     }

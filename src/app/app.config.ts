@@ -1,4 +1,6 @@
-import { ApplicationConfig, LOCALE_ID, provideBrowserGlobalErrorListeners } from '@angular/core';
+import { ApplicationConfig, LOCALE_ID, inject, isDevMode, provideAppInitializer, provideBrowserGlobalErrorListeners } from '@angular/core';
+import { provideServiceWorker } from '@angular/service-worker';
+import { PwaService } from './core/pwa';
 import { registerLocaleData } from '@angular/common';
 import localeEsAr from '@angular/common/locales/es-AR';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
@@ -21,5 +23,9 @@ export const appConfig: ApplicationConfig = {
     provideHttpClient(withFetch(), withInterceptors([loadingInterceptor, authInterceptor])),
     // Capa de datos: HTTP contra benqui-go-api.
     provideHttpBackend(),
+    // App instalable (PWA): guarda la app en el dispositivo para abrir rápido. Solo en producción
+    // (con ng serve no se registra). Los datos siguen viniendo de la API: no vende sin internet.
+    provideServiceWorker('ngsw-worker.js', { enabled: !isDevMode(), registrationStrategy: 'registerWhenStable:30000' }),
+    provideAppInitializer(() => inject(PwaService).init()),
   ],
 };

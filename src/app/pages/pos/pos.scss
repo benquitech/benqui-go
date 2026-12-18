@@ -776,9 +776,41 @@ kbd {
     height: calc(100dvh - 64px);
   }
   .ticket {
-    max-height: 46dvh;
+    max-height: 50dvh;
     border-left: 0;
     border-top: 1px solid var(--line);
+  }
+  // Venta compacta: encabezado y total más chicos para que la lista tenga lugar y se pueda deslizar.
+  .ticket-head {
+    padding: 10px 16px 2px;
+    h2 {
+      font-size: 1rem;
+    }
+    .small {
+      display: none;
+    }
+  }
+  .lines {
+    min-height: 110px;
+    padding: 2px 8px;
+  }
+  .line {
+    padding: 6px 8px;
+  }
+  .totals {
+    padding: 8px 16px 12px;
+    gap: 2px;
+  }
+  .grand {
+    font-size: 1.8rem;
+  }
+  .charge {
+    min-height: 52px;
+    margin-top: 4px;
+    font-size: 1.1rem;
+    kbd {
+      display: none;
+    }
   }
   // Sin productos cargados (y con la caja lista): solo una franja con la indicación, para dejarle
   // el lugar a la lista de productos. Al agregar el primero se ve la venta completa.
@@ -788,6 +820,7 @@ kbd {
     }
     .lines {
       flex: none;
+      min-height: 0;
       padding: 0;
     }
     .cart-empty {

@@ -22,6 +22,7 @@ import { Tour, TourService } from '../shared/tour';
 import { Cart } from '../pages/pos/cart';
 import { money } from '../core/money';
 import { TOURS, TOUR_READY } from '../shared/tours';
+import { PwaService } from '../core/pwa';
 
 /** Rubro en minúscula para los textos ("productos de almacén"). */
 const RUBRO: Partial<Record<BusinessType, string>> = { KIOSK: 'kiosco', DRUGSTORE: 'drugstore', GROCERY: 'almacén', PHARMACY: 'farmacia' };
@@ -160,6 +161,12 @@ function trialEndText(endsAt: string | null, daysLeft: number): string {
               <span>Ayuda</span>
             </button>
           }
+          @if (pwa.canInstall()) {
+            <button type="button" class="more-item" (click)="moreOpen.set(false); pwa.install()">
+              <span class="mi-icon"><app-icon name="download" [size]="22" /></span>
+              <span>Instalar app</span>
+            </button>
+          }
           <button type="button" class="more-item" (click)="moreOpen.set(false); menuOpen.set(true)">
             <span class="mi-icon"><app-icon name="user" [size]="22" /></span>
             <span>Cuenta</span>
@@ -212,6 +219,9 @@ function trialEndText(endsAt: string | null, daysLeft: number): string {
         }
 
         <hr />
+        @if (pwa.canInstall()) {
+          <button type="button" class="mi" (click)="menuOpen.set(false); pwa.install()"><app-icon name="download" [size]="18" /> Instalar app</button>
+        }
         <button type="button" class="mi" (click)="openPassword()"><app-icon name="lock" [size]="18" /> {{ auth.account()?.hasPassword ? 'Cambiar contraseña' : 'Crear contraseña' }}</button>
         <button type="button" class="mi" (click)="logout()"><app-icon name="logout" [size]="18" /> Salir</button>
       </div>
@@ -280,6 +290,7 @@ function trialEndText(endsAt: string | null, daysLeft: number): string {
 })
 export class Shell {
   protected readonly auth = inject(AuthService);
+  protected readonly pwa = inject(PwaService);
   protected readonly catalog = inject(CatalogStore);
   protected readonly cash = inject(CashStore);
   private readonly cashApi = inject(CashApi);

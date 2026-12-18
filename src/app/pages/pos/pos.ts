@@ -70,6 +70,8 @@ export class Pos {
   protected readonly flashCash = signal(false);
   /** Modal para abrir la caja (se abre desde el aviso de arriba o al intentar vender con la caja cerrada). */
   protected readonly cashOpening = signal(false);
+  /** Pantalla táctil (celular o tablet): no se enfoca solo el buscador. */
+  private readonly touch = window.matchMedia('(pointer: coarse)').matches;
   /** Pantalla de celular (misma medida que el CSS): ahí el aviso de caja va en la franja de abajo. */
   private readonly mobileQuery = window.matchMedia('(max-width: 720px)');
   protected readonly mobile = signal(this.mobileQuery.matches);
@@ -106,6 +108,11 @@ export class Pos {
     // Los clientes se traen una vez al entrar: el modal de fiado los reusa sin volver a pedirlos.
     this.customers.refresh();
     afterNextRender(() => this.focusSearch());
+    // Al agregar o cambiar un producto, la lista de la venta baja hasta él (en el celular la lista es corta).
+    effect(() => {
+      if (this.cart.lastKey() == null) return;
+      setTimeout(() => document.querySelector('app-pos .line.last')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
+    });
     // Las pestañas se recrean al buscar y volver: se observa cada vez su tamaño para mostrar u ocultar las flechas.
     const observer = new ResizeObserver(() => this.updateTabArrows());
     effect(() => {
@@ -390,7 +397,7 @@ export class Pos {
         break;
       case 'F4':
         e.preventDefault();
-        this.focusSearch();
+        this.focusSearch(true);
         break;
       case 'F8':
         e.preventDefault();
@@ -398,12 +405,12 @@ export class Pos {
         break;
       case 'Escape':
         this.query.set('');
-        this.focusSearch();
+        this.focusSearch(true);
         break;
       default:
         // Cualquier tecla imprimible fuera de un campo va al buscador (el lector "tipea" ahí).
         if (e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey && !(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement)) {
-          this.focusSearch();
+          this.focusSearch(true);
         }
     }
   }
@@ -417,7 +424,12 @@ export class Pos {
     this.focusSearch();
   }
 
-  private focusSearch(): void {
+  /**
+   * Deja el cursor en el buscador (para el lector y el teclado). En pantallas táctiles no, salvo que
+   * venga del teclado (force): ahí enfocar el buscador abre el teclado del celular a cada toque.
+   */
+  private focusSearch(force = false): void {
+    if (!force && this.touch) return;
     setTimeout(() => this.searchInput()?.nativeElement.focus());
   }
 }

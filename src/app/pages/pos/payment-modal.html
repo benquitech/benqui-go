@@ -1,4 +1,4 @@
-<app-modal title="Cobrar" [width]="620" (closed)="cancel.emit()">
+<app-modal title="Cobrar" [width]="620" [focusOnTouch]="false" (closed)="cancel.emit()">
   <form id="pay-form" class="stack" (ngSubmit)="submit()">
     <div class="total-box">
       <span class="total-label">Total a cobrar</span>

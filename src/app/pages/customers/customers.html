@@ -229,7 +229,7 @@
                 <td class="muted small">{{ m.createdAt | date: 'dd/MM/yy HH:mm' }}</td>
                 <td>
                   {{ movementLabel(m) }}
-                  @if (m.notes) {
+                  @if (m.notes && !movementLabel(m).toLowerCase().includes(m.notes.toLowerCase())) {
                     <div class="small muted">{{ m.notes }}</div>
                   }
                 </td>

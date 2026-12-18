@@ -171,3 +171,48 @@ h3 {
     }
   }
 }
+
+// Celular: cada movimiento es una tarjeta de dos líneas (detalle e importe; fecha y saldo),
+// en lugar de una tabla de 4 columnas apretadas.
+@media (max-width: 640px) {
+  .moves {
+    max-height: 360px;
+    table.table thead {
+      display: none;
+    }
+    table.table tr {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 2px 12px;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--line);
+    }
+    table.table td {
+      padding: 0;
+      border: 0;
+    }
+    // Detalle e importe arriba; fecha y saldo abajo.
+    table.table td:nth-child(2) {
+      order: 1;
+      font-weight: 600;
+    }
+    table.table td:nth-child(3) {
+      order: 2;
+      font-weight: 700;
+    }
+    table.table td:nth-child(1) {
+      order: 3;
+    }
+    table.table td:nth-child(4) {
+      order: 4;
+      font-size: 0.85rem;
+      color: var(--muted);
+      &::before {
+        content: 'Saldo ';
+      }
+    }
+    table.table td[colspan] {
+      grid-column: 1 / -1;
+    }
+  }
+}

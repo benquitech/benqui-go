@@ -54,12 +54,15 @@ export class Modal {
   private readonly el = inject(ElementRef<HTMLElement>);
   readonly title = input.required<string>();
   readonly width = input(480);
+  /** false: en pantallas táctiles no enfoca el primer campo (no abre el teclado del celular solo). */
+  readonly focusOnTouch = input(true);
   /** true: nunca más ancha que la pantalla. false: se ajusta al contenido (ej.: "¡Venta registrada!"). */
   readonly fit = input(true);
   readonly closed = output<void>();
 
   constructor() {
     afterNextRender(() => {
+      if (!this.focusOnTouch() && window.matchMedia('(pointer: coarse)').matches) return;
       const root = this.el.nativeElement as HTMLElement;
       const target = root.querySelector<HTMLElement>('[autofocus]') ?? root.querySelector<HTMLElement>('.body input, .body select, .body textarea');
       target?.focus();

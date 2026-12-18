@@ -470,24 +470,7 @@ table.table {
 }
 
 // ---------- Impresión de ticket ----------
-// Solo se imprime #print-area (el ticket); el resto de la app se oculta.
-#print-area {
-  display: none;
-}
-@media print {
-  @page {
-    margin: 0;
-  }
-  body {
-    background: #fff;
-  }
-  body.printing > *:not(#print-area) {
-    display: none !important;
-  }
-  body.printing #print-area {
-    display: block;
-  }
-}
+// El ticket se imprime desde un documento aparte (core/ticket.ts): la app no se imprime.
 
 // Campo que falta completar (lo marca shared/invalid.ts al intentar guardar).
 .input.invalid {

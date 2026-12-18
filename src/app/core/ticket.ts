@@ -9,7 +9,7 @@ const dateTime = (iso: string) =>
 
 /**
  * Tickets para impresora térmica (58/80 mm) o cualquier impresora.
- * Arma el HTML en #print-area (index.html) y llama a window.print(): solo se imprime ese bloque.
+ * Arma el HTML del ticket y lo imprime desde un iframe aparte (ver print()).
  */
 @Injectable({ providedIn: 'root' })
 export class TicketPrinter {
@@ -79,26 +79,38 @@ export class TicketPrinter {
       <hr />`;
   }
 
+  /**
+   * Imprime el ticket desde un documento aparte (iframe invisible) que tiene solo el ticket.
+   * Antes se ocultaba la pantalla con CSS mientras duraba window.print(), pero en el celular la
+   * impresión se arma después de que print() vuelve: salía la pantalla (con el modal) en vez del ticket.
+   * El iframe queda hasta la próxima impresión (sacarlo antes cortaría la del celular).
+   */
   private print(settings: BusinessSettings, body: string): void {
-    const area = document.getElementById('print-area');
-    if (!area) return;
     const width = settings.ticketWidth === 58 ? '54mm' : '76mm';
-    area.innerHTML = `
+    document.getElementById('ticket-frame')?.remove();
+    const frame = document.createElement('iframe');
+    frame.id = 'ticket-frame';
+    frame.setAttribute('aria-hidden', 'true');
+    frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;opacity:0;pointer-events:none;';
+    document.body.appendChild(frame);
+    const doc = frame.contentDocument!;
+    doc.open();
+    doc.write(`<!doctype html><html><head><meta charset="utf-8"><title>Ticket</title>
       <style>
-        #print-area { width: ${width}; padding: 2mm; font: 12px/1.35 'Courier New', monospace; color: #000; }
-        #print-area .row { display: flex; justify-content: space-between; gap: 8px; }
-        #print-area .center { text-align: center; }
-        #print-area .big { font-size: 14px; font-weight: 700; }
-        #print-area .small { font-size: 11px; }
-        #print-area hr { border: 0; border-top: 1px dashed #000; margin: 4px 0; }
-      </style>${body}`;
-    document.body.classList.add('printing');
-    const done = () => {
-      document.body.classList.remove('printing');
-      window.removeEventListener('afterprint', done);
-    };
-    window.addEventListener('afterprint', done);
-    window.print();
-    setTimeout(done, 1000);
+        @page { margin: 0; }
+        html, body { margin: 0; background: #fff; }
+        body { width: ${width}; padding: 2mm; font: 12px/1.35 'Courier New', monospace; color: #000; }
+        .row { display: flex; justify-content: space-between; gap: 8px; }
+        .center { text-align: center; }
+        .big { font-size: 14px; font-weight: 700; }
+        .small { font-size: 11px; }
+        hr { border: 0; border-top: 1px dashed #000; margin: 4px 0; }
+      </style></head><body>${body}</body></html>`);
+    doc.close();
+    // Un momento para que el documento se arme antes de imprimir.
+    setTimeout(() => {
+      frame.contentWindow?.focus();
+      frame.contentWindow?.print();
+    }, 50);
   }
 }

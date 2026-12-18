@@ -150,6 +150,8 @@ export class Tour {
   protected readonly tour = inject(TourService);
   protected readonly rect = signal<Rect | null>(null);
   private readonly cardH = signal(220);
+  /** Último paso al que ya se le acercó la pantalla (se hace una vez por paso, no en cada sondeo). */
+  private scrolledFor: TourStep | null = null;
 
   constructor() {
     // Sondeo liviano: sigue al elemento (scroll, cambios de tamaño, pantallas que cargan después)
@@ -212,6 +214,16 @@ export class Tour {
     if (!el) {
       if (this.rect()) this.rect.set(null);
       return;
+    }
+    // Paso nuevo con el elemento fuera de la vista (o tapado por la barra de abajo en el celular):
+    // se desplaza la pantalla hasta dejarlo en el medio, así se ve lo que explica la guía.
+    if (this.scrolledFor !== s) {
+      this.scrolledFor = s;
+      const v = el.getBoundingClientRect();
+      if (v.top < 8 || v.bottom > window.innerHeight - 80) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+      }
     }
     const b = el.getBoundingClientRect();
     const next = { top: b.top - PAD, left: b.left - PAD, width: b.width + PAD * 2, height: b.height + PAD * 2 };

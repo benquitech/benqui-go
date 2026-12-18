@@ -288,7 +288,7 @@
 }
 
 @if (lastSale(); as s) {
-  <app-modal title="¡Venta registrada!" [width]="420" (closed)="newSale()">
+  <app-modal title="¡Venta registrada!" [width]="420" [fit]="false" (closed)="newSale()">
     <div class="done">
       <div class="done-check"><app-icon name="check" [size]="38" [stroke]="3" /></div>
       <span class="muted">Venta #{{ s.number }}{{ s.customerName ? ' · Fiado a ' + s.customerName : '' }}</span>

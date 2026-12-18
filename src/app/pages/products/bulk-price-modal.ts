@@ -21,6 +21,7 @@ const STEP = { NONE: 0, TEN: 10, FIFTY: 50, HUNDRED: 100 } as const;
   styles: `
     .preview { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
     .preview th { background: var(--surface); }
+    .preview td:first-child { overflow-wrap: anywhere; }
     .arrow { color: var(--muted); }
     .new { font-weight: 800; color: var(--text); }
     .count { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-radius: 12px; background: var(--warn-soft); color: var(--warn); font-weight: 600; }

@@ -1,41 +1,92 @@
-.stat-value.warn {
-  color: var(--warn);
-}
 .toolbar {
   display: flex;
-  gap: 12px;
-  align-items: center;
   flex-wrap: wrap;
-  padding: 12px 14px;
-  border-bottom: 1px solid var(--line);
-}
-.search-box {
-  position: relative;
-  min-width: 220px;
-  app-icon {
-    position: absolute;
-    left: 12px;
-    top: 50%;
-    transform: translateY(-50%);
-    color: var(--muted);
-  }
-  .input {
-    padding-left: 38px;
+  align-items: center;
+  gap: 10px 12px;
+  .searchbox {
+    flex: 1 1 300px;
   }
 }
+.warn-text {
+  color: var(--warn);
+}
+.nowrap {
+  white-space: nowrap;
+}
+.who {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 200px;
+}
+.avatar {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--bg);
+  color: var(--text-2);
+  font-weight: 700;
+  font-size: 0.9rem;
+  &.owes {
+    background: var(--warn-soft);
+    color: var(--warn);
+  }
+}
+.who-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.debt {
+  display: inline-block;
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-weight: 800;
+  white-space: nowrap;
+  &.over {
+    background: var(--danger-soft);
+    color: var(--danger);
+  }
+}
+.ok {
+  color: var(--muted);
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+@media (max-width: 720px) {
+  // Lo que debe, fijo a la derecha (como Stock y Tu precio).
+  th.debt-col,
+  td.debt-cell {
+    position: sticky;
+    right: 0;
+    z-index: 1;
+    background: var(--surface);
+    box-shadow: -10px 0 12px -12px rgba(15, 23, 42, 0.35);
+  }
+  .panel table.table th.debt-col {
+    background: var(--surface);
+  }
+}
+
+// ---------- Detalle del cliente ----------
 .debt-box {
   display: flex;
   flex-direction: column;
-  align-items: center;
   gap: 2px;
-  padding: 16px;
-  border-radius: var(--radius-lg);
+  padding: 16px 18px;
+  border-radius: 16px;
   background: var(--warn-soft);
   color: var(--warn);
   font-weight: 600;
   strong {
     font-size: 2.4rem;
-    letter-spacing: -0.02em;
+    font-weight: 800;
+    letter-spacing: -0.04em;
     line-height: 1.1;
     color: var(--text);
   }
@@ -54,18 +105,69 @@
 .end {
   justify-content: flex-end;
 }
+.pill.wa {
+  text-decoration: none;
+  app-icon {
+    color: #16a34a;
+  }
+}
 .pay {
-  background: var(--surface-2);
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #fbfcfd;
+}
+h3 {
+  margin-top: 4px;
+  font-size: 1rem;
+  font-weight: 700;
 }
 .moves {
   max-height: 300px;
   overflow-y: auto;
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: 14px;
+  th {
+    background: var(--surface);
+    position: sticky;
+    top: 0;
+  }
 }
 .center {
   text-align: center;
 }
 .footer-left {
   margin-right: auto;
+}
+
+.tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.data-actions {
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 6px;
+  // Celular: Cancelar y Guardar en la misma fila; Borrar abajo, aparte (que no se toque sin querer).
+  @media (max-width: 520px) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+    .grow {
+      display: none;
+    }
+    .cancel {
+      order: 1;
+    }
+    .save {
+      order: 2;
+    }
+    .del {
+      order: 3;
+      grid-column: 1 / -1;
+      margin-top: 4px;
+      border-color: transparent;
+      background: none;
+    }
+  }
 }

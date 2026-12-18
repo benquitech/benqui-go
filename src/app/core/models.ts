@@ -16,12 +16,13 @@ export interface User {
 
 export type BusinessType = 'KIOSK' | 'DRUGSTORE' | 'PHARMACY' | 'GROCERY' | 'OTHER';
 
+/** icon: clave de los íconos de línea de las categorías (shared/category-icon.ts), no se muestra el emoji. */
 export const BUSINESS_TYPES: { value: BusinessType; label: string; icon: string }[] = [
   { value: 'KIOSK', label: 'Kiosco', icon: '🍬' },
-  { value: 'DRUGSTORE', label: 'Drugstore', icon: '🛍️' },
+  { value: 'DRUGSTORE', label: 'Drugstore', icon: '💄' },
   { value: 'PHARMACY', label: 'Farmacia', icon: '💊' },
   { value: 'GROCERY', label: 'Almacén', icon: '🛒' },
-  { value: 'OTHER', label: 'Otro', icon: '🏪' },
+  { value: 'OTHER', label: 'Otro', icon: '📦' },
 ];
 
 export interface BusinessSettings {

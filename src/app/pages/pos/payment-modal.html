@@ -1,10 +1,10 @@
 <app-modal title="Cobrar" [width]="620" (closed)="cancel.emit()">
   <form id="pay-form" class="stack" (ngSubmit)="submit()">
     <div class="total-box">
-      <span>Total a cobrar</span>
+      <span class="total-label">Total a cobrar</span>
       <strong class="num">{{ grandTotal() | money }}</strong>
       @if (surcharge()) {
-        <span class="small">Incluye recargo {{ surcharge() | money }}</span>
+        <span class="surcharge">Incluye recargo de {{ surcharge() | money }}</span>
       }
     </div>
 
@@ -12,10 +12,15 @@
       <div class="methods" role="radiogroup" aria-label="Medio de pago">
         @for (m of methods(); track m.id) {
           <button type="button" class="method" role="radio" [attr.aria-checked]="line.methodId === m.id" [class.active]="line.methodId === m.id" (click)="selectMethod(m)">
-            <app-icon [name]="kindIcon[m.kind]" [size]="22" />
-            <span>{{ m.name }}</span>
-            @if (m.surchargePercent) {
-              <span class="tag">+{{ m.surchargePercent }}%</span>
+            <span class="m-icon"><app-icon [name]="kindIcon[m.kind]" [size]="20" /></span>
+            <span class="m-name">
+              {{ m.name }}
+              @if (m.surchargePercent) {
+                <span class="tag">+{{ m.surchargePercent }}% recargo</span>
+              }
+            </span>
+            @if (line.methodId === m.id) {
+              <span class="m-check"><app-icon name="check" [size]="14" [stroke]="3" /></span>
             }
           </button>
         }
@@ -43,18 +48,19 @@
     }
 
     <button type="button" class="link" (click)="toggleSplit()">
-      {{ split() ? 'Cobrar con un solo medio' : '¿Paga con dos medios? Dividir el pago' }}
+      <app-icon [name]="split() ? 'minus' : 'plus'" [size]="15" />
+      {{ split() ? 'Cobrar con un solo medio' : 'Dividir el pago en dos medios' }}
     </button>
 
     @if (hasCash()) {
       <div class="cash">
         <div class="field grow">
           <label for="received">Paga con</label>
-          <input appNumber id="received" name="received" class="input input-lg input-money" inputmode="decimal" [ngModel]="receivedRaw()" (ngModelChange)="receivedRaw.set($event)" [placeholder]="(cashDue() | money) + ' (justo)'" autofocus autocomplete="off" />
+          <input appNumber id="received" name="received" class="received input-money" inputmode="decimal" [ngModel]="receivedRaw()" (ngModelChange)="receivedRaw.set($event)" [placeholder]="(cashDue() | money) + ' (justo)'" autofocus autocomplete="off" />
           <div class="bills">
-            <button type="button" class="btn btn-sm" (click)="receivedRaw.set('')">Justo</button>
+            <button type="button" class="bill" [class.on]="!receivedRaw()" (click)="receivedRaw.set('')">Justo</button>
             @for (b of bills(); track b) {
-              <button type="button" class="btn btn-sm num" (click)="receivedRaw.set('' + b)">{{ b | money }}</button>
+              <button type="button" class="bill num" [class.on]="received() === b" (click)="receivedRaw.set('' + b)">{{ b | money }}</button>
             }
           </div>
         </div>
@@ -86,13 +92,13 @@
     }
   </form>
 
-  <div modal-footer>
+  <div modal-footer class="pay-footer">
     @if (error(); as e) {
       <span class="footer-error"><app-icon name="alert" [size]="16" /> {{ e }}</span>
     }
     <button type="button" class="btn" (click)="cancel.emit()">Volver</button>
-    <button type="submit" form="pay-form" class="btn btn-success btn-lg" [disabled]="!!error() || busy()">
-      <app-icon name="check" /> Confirmar <kbd>Enter</kbd>
+    <button type="submit" form="pay-form" class="confirm" [disabled]="!!error() || busy()">
+      Confirmar <span class="num">{{ grandTotal() | money }}</span> <kbd>Enter</kbd>
     </button>
   </div>
 </app-modal>

@@ -30,89 +30,118 @@ const SEARCH_DELAY_MS = 750;
   selector: 'app-prices',
   imports: [CategoryIcon, WriteGuard, ProductThumb, FormsModule, DatePipe, Icon, MoneyPipe, PlanUpsell, ProductFormModal, UpdatePricesModal],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'screen' },
   styles: `
-    .filters { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; }
-    .search { flex: 1 1 280px; display: flex; align-items: center; gap: 8px; color: var(--primary); }
-    .province { width: auto; min-width: 200px; }
-    .cats { display: flex; flex-wrap: wrap; gap: 8px; }
-    .cat {
-      --c: #94a3b8;
-      display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px;
-      border: 1px solid color-mix(in srgb, var(--c) 35%, white); background: var(--surface);
-      font: inherit; font-weight: 600; cursor: pointer;
-    }
-    .cat.active { background: color-mix(in srgb, var(--c) 18%, white); border-color: var(--c); }
-    .cat .n { font-weight: 500; color: var(--muted); font-size: 0.8rem; }
-    .prod-row { display: flex; align-items: center; gap: 10px; }
-    .prod { display: flex; flex-direction: column; min-width: 220px; }
+    .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
+    .toolbar .searchbox { flex: 1 1 300px; }
+    .province { max-width: 240px; padding-right: 10px; }
+    .cats { display: flex; flex-wrap: wrap; gap: 6px; }
+    .cats .pill app-cat-icon { color: var(--muted); }
+    .cats .n { font-weight: 500; color: var(--muted); font-size: 0.8rem; }
+    .prod-row { display: flex; align-items: center; gap: 12px; }
+    .prod-row app-product-thumb { border-radius: 12px; }
+    .prod { display: flex; flex-direction: column; gap: 2px; min-width: 220px; }
     .photo-admin { display: flex; gap: 10px; }
-    .link { background: none; border: 0; padding: 0; color: var(--primary); cursor: pointer; font: inherit; }
+    .link { background: none; border: 0; padding: 0; color: var(--primary); cursor: pointer; font: inherit; font-weight: 600; }
     .prod-name { font-weight: 600; }
     .meta { font-variant-numeric: tabular-nums; }
-    .cat-chip { --c: #94a3b8; background: color-mix(in srgb, var(--c) 14%, white); border-color: color-mix(in srgb, var(--c) 35%, white); }
+    .cat-chip { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; color: var(--text-2); font-size: 0.9rem; }
+    .cat-chip app-cat-icon { color: var(--muted); }
+    .strong { font-weight: 800; font-size: 1.02rem; }
     .range { white-space: nowrap; }
     .mine { white-space: nowrap; }
+    .diff { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; }
+    .diff.down { background: var(--success-soft); color: var(--success); }
+    .diff.up { background: var(--warn-soft); color: var(--warn); }
     .more { display: flex; justify-content: center; }
     .source { line-height: 1.5; }
-    .match { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 14px 16px; border-left: 4px solid var(--primary); }
-    .match .txt { flex: 1 1 320px; display: flex; flex-direction: column; gap: 2px; }
-    .match .big { font-size: 1.05rem; font-weight: 650; }
-    .match .chip { cursor: pointer; }
-    .only-mine { white-space: nowrap; }
+    .match { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 18px; padding: 18px 22px; border: 1px solid var(--line); border-radius: 18px; background: #fbfcfd; }
+    .match-icon { width: 46px; height: 46px; flex-shrink: 0; border-radius: 14px; display: grid; place-items: center; background: #ecfeff; color: var(--primary); }
+    .match .txt { flex: 1 1 320px; display: flex; flex-direction: column; gap: 6px; }
+    .match .big { font-size: 1.15rem; font-weight: 800; letter-spacing: -0.01em; }
+    .match-top { display: flex; align-items: center; gap: 12px; }
+    .match .tags { display: flex; flex-wrap: wrap; gap: 6px; font-size: 0.9rem; color: var(--text-2); }
+    .match .tags:has(.tag-btn) { padding-left: 58px; }
+    .mine-box { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+    @media (max-width: 720px) {
+      .match .tags:has(.tag-btn) { padding-left: 0; }
+      .match .btn-cta { width: 100%; }
+      /* Tu precio + botón fijo a la derecha: se ve sin desplazar la tabla. */
+      th.mine-col, td.mine {
+        position: sticky; right: 0; z-index: 1; background: var(--surface);
+        box-shadow: -10px 0 12px -12px rgba(15, 23, 42, 0.35);
+      }
+      /* Solo el título: un estilo general de las tablas lo dejaba transparente. */
+      .panel table.table th.mine-col { background: var(--surface); }
+    }
+    .tag-btn { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 999px; border: 0; font: inherit; font-size: 0.85rem; font-weight: 700; cursor: pointer; }
+    .tag-btn.down { background: var(--success-soft); color: var(--success); }
+    .tag-btn.up { background: var(--warn-soft); color: var(--warn); }
+    .tag-btn:hover { filter: brightness(0.96); }
     .use { white-space: nowrap; }
+    .pill.sm { height: 32px; padding: 0 12px; font-size: 0.85rem; }
+    .pill:disabled { opacity: 0.5; cursor: default; }
   `,
   template: `
     <div class="page">
-      <div class="page-head">
-        <h1>Precios de referencia</h1>
-      </div>
+      <header class="screen-head">
+        <div class="screen-title">
+          <h1>Precios de referencia</h1>
+          <span class="screen-sub">
+            Lo que cobran los supermercados (SEPA) · {{ ref.provinceName() ? ref.provinceName() : 'Promedio nacional' }}
+            @if (updatedAt(); as d) {
+              · Actualizado el {{ d | date: 'dd/MM' }}
+            }
+          </span>
+        </div>
+      </header>
 
       @if (!ref.enabled()) {
         <app-plan-upsell feature="sepa" />
       } @else {
         @if (matches(); as ms) {
           @if (ms.length) {
-            <div class="card match" data-tour="prices-match">
-              <span style="font-size: 1.8rem" aria-hidden="true">🔗</span>
+            <section class="match" data-tour="prices-match">
               <div class="txt">
-                <span class="big">{{ ms.length }} de tus productos están en SEPA</span>
-                <span class="muted small">
+                <span class="match-top">
+                  <span class="match-icon" aria-hidden="true"><app-icon name="tag" [size]="22" /></span>
+                  <span class="big">{{ ms.length }} de tus productos están en SEPA</span>
+                </span>
+                <span class="tags">
                   @if (cheaperCount()) {
-                    <span appWrite class="chip chip-success" (click)="openUpdate('CHEAPER')" role="button">{{ cheaperCount() }} más barato{{ cheaperCount() === 1 ? '' : 's' }} que la referencia</span>
+                    <button appWrite type="button" class="tag-btn down" (click)="openUpdate('CHEAPER')">{{ cheaperCount() }} más barato{{ cheaperCount() === 1 ? '' : 's' }}</button>
                   }
                   @if (pricierCount()) {
-                    <span appWrite class="chip chip-warn" (click)="openUpdate('PRICIER')" role="button">{{ pricierCount() }} más caro{{ pricierCount() === 1 ? '' : 's' }}</span>
+                    <button appWrite type="button" class="tag-btn up" (click)="openUpdate('PRICIER')">{{ pricierCount() }} más caro{{ pricierCount() === 1 ? '' : 's' }}</button>
                   }
                   @if (!cheaperCount() && !pricierCount()) {
                     Todos tus precios coinciden con la referencia.
                   }
                 </span>
               </div>
-              <button type="button" class="btn" (click)="onlyMine.set(!onlyMine())">
-                <app-icon [name]="onlyMine() ? 'grid' : 'package'" [size]="18" /> {{ onlyMine() ? 'Ver todo el catálogo' : 'Ver solo los míos' }}
-              </button>
               @if (auth.isAdmin() && (cheaperCount() || pricierCount())) {
-                <button appWrite type="button" class="btn btn-primary" (click)="openUpdate('DIFF')" data-tour="prices-update">
+                <button appWrite type="button" class="btn-cta" (click)="openUpdate('DIFF')" data-tour="prices-update">
                   <app-icon name="refresh" [size]="18" /> Actualizar mis precios
                 </button>
               }
-            </div>
+            </section>
           } @else if (hasProducts()) {
-            <div class="card match">
-              <span style="font-size: 1.8rem" aria-hidden="true">💡</span>
+            <section class="match">
               <div class="txt">
-                <span class="big">Ninguno de tus productos coincide con SEPA</span>
-                <span class="muted small">Se cruzan por código de barras: cargalo en tus productos, o agregá los que te interesen desde esta lista.</span>
+                <span class="match-top">
+                  <span class="match-icon" aria-hidden="true"><app-icon name="info" [size]="22" /></span>
+                  <span class="big">Ninguno de tus productos coincide con SEPA</span>
+                </span>
+                <span class="tags">Se cruzan por código de barras: cargalo en tus productos, o agregá los que te interesen desde esta lista.</span>
               </div>
-            </div>
+            </section>
           }
         }
 
-        <div class="filters card card-pad">
-          <div class="search">
+        <div class="toolbar">
+          <label class="searchbox">
             <app-icon name="search" [size]="20" />
             <input
-              class="input"
               type="search"
               placeholder="Buscá por nombre, marca o código de barras"
               aria-label="Buscar en precios de referencia"
@@ -121,38 +150,30 @@ const SEARCH_DELAY_MS = 750;
               (ngModelChange)="onSearch($event)"
               (keydown.enter)="reload()"
             />
-          </div>
-          <select class="input province" data-tour="prices-province" [ngModel]="ref.province()" (ngModelChange)="onProvince($event)" aria-label="Provincia">
+          </label>
+          <select class="pill province" data-tour="prices-province" [ngModel]="ref.province()" (ngModelChange)="onProvince($event)" aria-label="Provincia">
             <option value="">Promedio nacional</option>
             @for (p of ref.provinces(); track p.code) {
               <option [value]="p.code">{{ p.name }}</option>
             }
           </select>
-          <label class="check only-mine">
-            <input type="checkbox" [ngModel]="onlyMine()" (ngModelChange)="onlyMine.set($event)" /> Solo los que tengo
-          </label>
+          <button type="button" class="pill" [class.on]="onlyMine()" [attr.aria-pressed]="onlyMine()" (click)="onlyMine.set(!onlyMine())">
+            <app-icon name="package" [size]="16" /> Solo los que tengo
+          </button>
         </div>
 
         <div class="cats" role="tablist" aria-label="Categorías">
-          <button type="button" class="cat" role="tab" [class.active]="!category()" [attr.aria-selected]="!category()" (click)="selectCategory(null)">
+          <button type="button" class="pill" role="tab" [class.on]="!category()" [attr.aria-selected]="!category()" (click)="selectCategory(null)">
             Todas
           </button>
           @for (c of categories(); track c.id) {
-            <button
-              type="button"
-              class="cat"
-              role="tab"
-              [style.--c]="c.color"
-              [class.active]="category() === c.slug"
-              [attr.aria-selected]="category() === c.slug"
-              (click)="selectCategory(c.slug)"
-            >
-              <app-cat-icon [icon]="c.icon" [color]="c.color" [size]="16" /> {{ c.name }} <span class="n">{{ c.productCount }}</span>
+            <button type="button" class="pill" role="tab" [class.on]="category() === c.slug" [attr.aria-selected]="category() === c.slug" (click)="selectCategory(c.slug)">
+              <app-cat-icon [icon]="c.icon" [size]="16" /> {{ c.name }} <span class="n">{{ c.productCount }}</span>
             </button>
           }
         </div>
 
-        <div class="card">
+        <section class="panel">
           <div class="table-wrap">
             <table class="table">
               <thead>
@@ -161,10 +182,7 @@ const SEARCH_DELAY_MS = 750;
                   <th>Categoría</th>
                   <th class="right">Precio de referencia</th>
                   <th class="right">Rango en supermercados</th>
-                  <th class="right">Tu precio</th>
-                  @if (auth.isAdmin()) {
-                    <th></th>
-                  }
+                  <th class="right mine-col">Tu precio</th>
                 </tr>
               </thead>
               <tbody>
@@ -172,7 +190,7 @@ const SEARCH_DELAY_MS = 750;
                   <tr [attr.data-tour]="first ? 'prices-row' : null">
                     <td>
                       <div class="prod-row">
-                        <app-product-thumb [product]="p" [category]="$any(p.category)" [size]="44" [attr.title]="p.imageCredit ? 'Foto: ' + p.imageCredit : null" />
+                        <app-product-thumb [product]="p" [size]="48" [attr.title]="p.imageCredit ? 'Foto: ' + p.imageCredit : null" />
                         <div class="prod">
                           <span class="prod-name">{{ p.name }}</span>
                           <span class="muted small meta">
@@ -194,57 +212,52 @@ const SEARCH_DELAY_MS = 750;
                     </td>
                     <td>
                       @if (p.category; as c) {
-                        <span class="chip cat-chip" [style.--c]="c.color"><app-cat-icon [icon]="c.icon" [color]="c.color" [size]="14" /> {{ c.name }}</span>
+                        <span class="cat-chip"><app-cat-icon [icon]="c.icon" [size]="15" /> {{ c.name }}</span>
                       }
                     </td>
                     <td class="right num strong" [title]="p.priceProvince ? 'Mediana en ' + (ref.provinceName() ?? p.priceProvince) : 'Mediana nacional'">
                       {{ p.price | money }}
                     </td>
                     <td class="right num muted range">{{ p.minPrice | money }} – {{ p.maxPrice | money }}</td>
-                    <td class="right num mine">
-                      @if (mine(p); as own) {
-                        {{ own.salePrice | money }}
-                        @if (diff(own.salePrice, p.price); as d) {
-                          <span class="chip" [class.chip-success]="d < 0" [class.chip-warn]="d > 0" [title]="'Contra el precio de referencia'">
-                            {{ d > 0 ? '+' : '' }}{{ d }}%
-                          </span>
-                        }
-                      } @else {
-                        <span class="muted small">No cargado</span>
-                      }
-                    </td>
-                    @if (auth.isAdmin()) {
-                      <td class="right">
+                    <!-- Tu precio y la acción juntos: en el celular esta columna queda fija a la derecha. -->
+                    <td class="right mine">
+                      <div class="mine-box">
                         @if (mine(p); as own) {
-                          @if (diff(own.salePrice, p.price)) {
-                            <button appWrite type="button" class="btn btn-sm use" (click)="useReference(own.id, own.name, own.salePrice, p.price)" [disabled]="busyId() === own.id" [title]="'Cambiar tu precio a ' + (p.price | money)">
-                              <app-icon name="check" [size]="16" /> Usar {{ p.price | money }}
+                          <span class="num">
+                            {{ own.salePrice | money }}
+                            @if (diff(own.salePrice, p.price); as d) {
+                              <span class="diff" [class.down]="d < 0" [class.up]="d > 0" [title]="'Contra el precio de referencia'">{{ d > 0 ? '+' : '' }}{{ d }}%</span>
+                            }
+                          </span>
+                          @if (auth.isAdmin() && diff(own.salePrice, p.price)) {
+                            <button appWrite type="button" class="pill sm use" (click)="useReference(own.id, own.name, own.salePrice, p.price)" [disabled]="busyId() === own.id" [title]="'Cambiar tu precio a ' + (p.price | money)">
+                              <app-icon name="check" [size]="15" /> Usar {{ p.price | money }}
                             </button>
                           }
                         } @else {
-                          <button appWrite type="button" class="btn btn-sm" (click)="adding.set(p)" title="Cargarlo en tus productos con estos datos">
-                            <app-icon name="plus" [size]="16" /> Agregar
-                          </button>
+                          <span class="muted small">No cargado</span>
+                          @if (auth.isAdmin()) {
+                            <button appWrite type="button" class="pill sm" (click)="adding.set(p)" title="Cargarlo en tus productos con estos datos">
+                              <app-icon name="plus" [size]="15" /> Agregar
+                            </button>
+                          }
                         }
-                      </td>
-                    }
+                      </div>
+                    </td>
                   </tr>
                 } @empty {
                   <tr>
-                    <td [attr.colspan]="auth.isAdmin() ? 6 : 5">
-                      <div class="empty">
+                    <td colspan="5">
+                      <div class="state-empty">
                         @if (loading()) {
                           Cargando precios…
                         } @else if (failed()) {
-                          <div class="empty-icon">⚠️</div>
+                          <app-icon name="alert" [size]="36" [stroke]="1.5" />
                           No se pudieron cargar los precios.
-                          <div><button type="button" class="btn btn-sm" (click)="reload()"><app-icon name="refresh" [size]="16" /> Reintentar</button></div>
-                        } @else if (onlyMine()) {
-                          <div class="empty-icon">🔎</div>
-                          Ninguno de tus productos coincide con esos filtros.
+                          <button type="button" class="pill" (click)="reload()"><app-icon name="refresh" [size]="16" /> Reintentar</button>
                         } @else {
-                          <div class="empty-icon">🔎</div>
-                          No hay productos con esos filtros.
+                          <app-icon name="search" [size]="36" [stroke]="1.5" />
+                          {{ onlyMine() ? 'Ninguno de tus productos coincide con esos filtros.' : 'No hay productos con esos filtros.' }}
                         }
                       </div>
                     </td>
@@ -253,11 +266,11 @@ const SEARCH_DELAY_MS = 750;
               </tbody>
             </table>
           </div>
-        </div>
+        </section>
 
         @if (!onlyMine() && rows().length < total()) {
           <div class="more">
-            <button type="button" class="btn" (click)="loadMore()" [disabled]="loading()">Ver más ({{ total() - rows().length }})</button>
+            <button type="button" class="pill" (click)="loadMore()" [disabled]="loading()">Ver más ({{ total() - rows().length }})</button>
           </div>
         }
 

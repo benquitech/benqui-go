@@ -2,22 +2,48 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  .input {
-    width: auto;
+}
+.round {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text-2);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  &:hover:not(:disabled) {
+    border-color: var(--line-strong);
+    color: var(--text);
+  }
+  &:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+}
+.date-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  input {
+    border: 0;
+    outline: 0;
+    background: transparent;
+    font: inherit;
+    font-weight: 600;
+    color: var(--text);
   }
 }
 .flip {
   transform: rotate(180deg);
 }
-.day-label {
-  margin-top: -10px;
-  // Solo la primera letra ("Sábado 14 de noviembre"), no cada palabra.
-  &::first-letter {
-    text-transform: uppercase;
-  }
-}
-h2 {
-  margin-bottom: 12px;
+// Solo la primera letra ("Sábado 14 de noviembre"), no cada palabra.
+.day-label::first-letter {
+  text-transform: uppercase;
 }
 
 .hours {
@@ -47,9 +73,13 @@ h2 {
   width: 100%;
   max-width: 34px;
   min-height: 2px;
-  border-radius: 6px 6px 2px 2px;
-  background: linear-gradient(180deg, var(--cyan), var(--primary));
+  border-radius: 8px 8px 3px 3px;
+  background: var(--cyan);
   transition: height 0.3s ease-out;
+  // La hora de más venta, en azul marino.
+  &.peak {
+    background: var(--navy-950);
+  }
 }
 .bar-val {
   font-size: 0.66rem;
@@ -65,7 +95,7 @@ h2 {
 .two-col {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+  gap: 18px;
   @media (max-width: 860px) {
     grid-template-columns: 1fr;
   }
@@ -73,35 +103,54 @@ h2 {
 .hbars {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
 }
 .hrow {
   display: grid;
   grid-template-columns: 130px minmax(0, 1fr) 96px;
   align-items: center;
   gap: 10px;
+  @media (max-width: 520px) {
+    grid-template-columns: 96px minmax(0, 1fr) 84px;
+  }
 }
 .hlabel {
-  font-size: 0.88rem;
+  font-size: 0.9rem;
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .htrack {
-  height: 14px;
+  height: 10px;
   border-radius: 999px;
-  background: var(--surface-2);
+  background: var(--bg);
   overflow: hidden;
 }
 .hbar {
   height: 100%;
   border-radius: 999px;
   min-width: 4px;
+  background: var(--cyan);
   transition: width 0.3s ease-out;
 }
 .hval {
   text-align: right;
   font-weight: 700;
   font-size: 0.9rem;
+}
+.rank {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: inline-grid;
+  place-items: center;
+  background: var(--bg);
+  color: var(--text-2);
+  font-size: 0.8rem;
+  font-weight: 700;
+  &.top {
+    background: #ecfeff;
+    color: var(--primary);
+  }
 }

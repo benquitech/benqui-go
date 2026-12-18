@@ -32,59 +32,86 @@ const ROLE_HELP: Record<RoleName, string> = {
   selector: 'app-team',
   imports: [WriteGuard, FormsModule, DatePipe, NgTemplateOutlet, RouterLink, Icon, Modal, PasswordToggle],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'screen' },
   styles: `
-    .page { max-width: 980px; }
-    .usage { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 14px 16px; }
-    .usage .bar { flex: 1 1 200px; height: 8px; border-radius: 99px; background: var(--surface-2); border: 1px solid var(--line); overflow: hidden; }
-    .usage .bar span { display: block; height: 100%; background: var(--primary); }
-    .usage .bar span.full { background: var(--warn); }
-    .who { display: flex; flex-direction: column; }
+    .page { max-width: 1080px; }
+    .usage { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; padding: 16px 20px; border: 1px solid var(--line); border-radius: 18px; background: #fbfcfd; }
+    .usage .count { font-size: 1.6rem; font-weight: 800; letter-spacing: -0.02em; }
+    .usage .bar { flex: 1 1 200px; height: 10px; border-radius: 99px; background: var(--bg); overflow: hidden; }
+    .usage .bar span { display: block; height: 100%; border-radius: inherit; background: var(--cyan); }
+    .usage .bar span.full { background: #f59e0b; }
+    .usage .note { flex-basis: 100%; }
+    .panel-head p { flex-basis: 100%; margin: 0; }
+    .who { display: flex; align-items: center; gap: 12px; min-width: 180px; }
+    .who .info { display: flex; flex-direction: column; }
     .who .name { font-weight: 600; }
-    .actions { display: flex; gap: 4px; justify-content: flex-end; }
+    .avatar { width: 40px; height: 40px; flex-shrink: 0; border-radius: 50%; display: grid; place-items: center; background: var(--bg); color: var(--text-2); font-weight: 700; font-size: 0.9rem; }
+    .avatar.me { background: #ecfeff; color: var(--primary); }
+    .login { font-family: ui-monospace, Consolas, monospace; font-size: 0.85rem; padding: 2px 8px; border-radius: 6px; background: var(--bg); color: var(--text-2); white-space: nowrap; }
+    .role { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 700; background: var(--bg); color: var(--text-2); }
+    .role.admin { background: #ecfeff; color: var(--primary); }
+    .status { display: inline-flex; align-items: center; gap: 6px; font-size: 0.88rem; font-weight: 600; white-space: nowrap; }
+    .status .dot { width: 8px; height: 8px; border-radius: 50%; background: #16a34a; }
+    .status.off .dot { background: var(--line-strong); }
+    .status.locked .dot { background: #f59e0b; }
+    .actions { display: flex; gap: 6px; justify-content: flex-end; }
+    .icon-btn { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--text-2); display: grid; place-items: center; cursor: pointer; }
+    .icon-btn:hover { border-color: var(--line-strong); color: var(--text); }
+    .icon-btn.danger:hover { border-color: var(--danger); color: var(--danger); background: var(--danger-soft); }
     .roles { display: flex; flex-direction: column; gap: 8px; }
-    .role-opt { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius); cursor: pointer; }
-    .role-opt.active { border-color: var(--primary); background: var(--primary-soft); }
-    .role-opt input { margin-top: 3px; }
-    .branches { display: flex; flex-wrap: wrap; gap: 8px 16px; }
     .login-preview { font-family: ui-monospace, Consolas, monospace; }
     /* Usuario + "@código" pegado: la etiqueta mide lo que el código (hasta 45%), el campo ocupa el resto. */
     .user-group { display: flex; align-items: stretch; }
     .user-group .input { flex: 1 1 0; min-width: 0; border-top-right-radius: 0; border-bottom-right-radius: 0; }
     .user-group .input:focus { position: relative; z-index: 1; }
     .user-code {
-      flex: 0 0 auto; max-width: 45%; display: block; line-height: 38px; padding: 0 12px;
-      border: 1px solid var(--line-strong); border-left: 0; border-radius: 0 var(--radius) var(--radius) 0;
-      background: var(--surface-2); color: var(--muted, inherit); font-family: ui-monospace, Consolas, monospace;
+      flex: 0 0 auto; max-width: 45%; display: flex; align-items: center; padding: 0 12px;
+      border-radius: 0 12px 12px 0; background: var(--line); color: var(--text-2); font-family: ui-monospace, Consolas, monospace; font-weight: 600;
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
     h2 { margin-bottom: 4px; }
+    .edit-footer .del { margin-right: auto; }
+    @media (max-width: 520px) {
+      /* Cancelar y Guardar en la misma fila; Quitar abajo, aparte (que no se toque sin querer). */
+      .edit-footer { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); }
+      .edit-footer .cancel { order: 1; }
+      .edit-footer .save { order: 2; }
+      .edit-footer .del { order: 3; grid-column: 1 / -1; margin: 0; border-color: transparent; background: none; }
+    }
+    @media (max-width: 720px) {
+      /* Editar y contraseña, fijos a la derecha (como Stock en Productos). */
+      th.act-col, td.act-cell { position: sticky; right: 0; z-index: 1; background: var(--surface); box-shadow: -10px 0 12px -12px rgba(15, 23, 42, 0.35); }
+      .panel table.table th.act-col { background: var(--surface); }
+    }
+    .access-row { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; }
     tr.off td { opacity: 0.55; }
   `,
   template: `
-    <div class="page stack">
-      <div class="page-head">
-        <h1>Equipo</h1>
-        <div class="row">
-          @if (inviteByEmail) {
-            <button appWrite type="button" class="btn" (click)="open({ kind: 'invite' })"><app-icon name="user" [size]="18" /> Invitar por email</button>
-          }
-          <button appWrite type="button" class="btn btn-primary" (click)="open({ kind: 'staff' })"><app-icon name="plus" [size]="18" /> Nuevo usuario</button>
+    <div class="page">
+      <header class="screen-head">
+        <div class="screen-title">
+          <h1>Equipo</h1>
+          <span class="screen-sub">Quiénes usan el sistema en {{ auth.business()?.name }}</span>
         </div>
-      </div>
+        @if (inviteByEmail) {
+          <button appWrite type="button" class="pill" (click)="open({ kind: 'invite' })"><app-icon name="user" [size]="16" /> Invitar por email</button>
+        }
+        <button appWrite type="button" class="btn-cta" (click)="open({ kind: 'staff' })"><app-icon name="plus" [size]="18" [stroke]="2.4" /> Nuevo usuario</button>
+      </header>
 
       @if (sub(); as s) {
-        <div class="card usage">
-          <span><strong>{{ s.usage.users }} de {{ s.maxUsers }}</strong> usuarios del plan {{ s.plan.name }}</span>
+        <section class="usage">
+          <span><span class="count num">{{ s.usage.users }} de {{ s.maxUsers }}</span> usuarios del plan {{ s.plan.name }}</span>
           <span class="bar"><span [class.full]="s.usage.users >= s.maxUsers" [style.width.%]="(100 * s.usage.users) / (s.maxUsers || 1)"></span></span>
-          <span class="small muted">Cuentan el dueño, los usuarios activos y las invitaciones pendientes.</span>
           @if (s.usage.users >= s.maxUsers) {
-            <a routerLink="/plan" class="btn btn-sm">Ampliar el plan</a>
+            <a routerLink="/plan" class="pill">Ampliar el plan</a>
           }
-        </div>
+          <span class="small muted note">Cuentan el dueño, los usuarios activos y las invitaciones pendientes.</span>
+        </section>
       }
 
-      <section class="card">
-        <div class="card-pad">
+      <section class="panel">
+        <div class="panel-head">
           <h2>Usuarios</h2>
           <p class="small muted">
             Cada usuario entra con <strong>usuario&#64;{{ auth.business()?.code }}</strong> y la contraseña que le armás acá. Desactivar a alguien le corta el acceso al instante.
@@ -101,7 +128,7 @@ const ROLE_HELP: Record<RoleName, string> = {
                   <th>Sucursales</th>
                 }
                 <th>Estado</th>
-                <th></th>
+                <th class="act-col"></th>
               </tr>
             </thead>
             <tbody>
@@ -109,45 +136,47 @@ const ROLE_HELP: Record<RoleName, string> = {
                 <tr [class.off]="!m.isActive">
                   <td>
                     <div class="who">
-                      <span class="name">{{ m.firstName }} {{ m.lastName }}</span>
-                      @if (m.id === auth.account()?.id) {
-                        <span class="small muted">Vos</span>
-                      }
+                      <span class="avatar" [class.me]="m.id === auth.account()?.id">{{ initials(m) }}</span>
+                      <span class="info">
+                        <span class="name">{{ m.firstName }} {{ m.lastName }}</span>
+                        @if (m.id === auth.account()?.id) {
+                          <span class="small muted">Vos</span>
+                        }
+                      </span>
                     </div>
                   </td>
-                  <td class="small">{{ m.login }}</td>
+                  <td><span class="login">{{ m.login }}</span></td>
                   <td>
-                    <span class="chip" [class.chip-primary]="m.role.name !== 'Cajero'">{{ m.isOwner ? 'Dueño' : m.role.name }}</span>
+                    <span class="role" [class.admin]="m.role.name !== 'Cajero'">{{ m.isOwner ? 'Dueño' : m.role.name }}</span>
                   </td>
                   @if (hasBranches()) {
                     <td class="small">{{ branchNames(m) }}</td>
                   }
                   <td>
                     @if (!m.isActive) {
-                      <span class="chip">Desactivado</span>
+                      <span class="status off"><span class="dot"></span>Desactivado</span>
                     } @else if (m.isLocked) {
-                      <span class="chip chip-warn" title="Muchos intentos fallidos: se desbloquea solo en 15 minutos">Bloqueado</span>
+                      <span class="status locked" title="Muchos intentos fallidos: se desbloquea solo en 15 minutos"><span class="dot"></span>Bloqueado</span>
                     } @else {
-                      <span class="chip chip-success">Activo</span>
+                      <span class="status"><span class="dot"></span>Activo</span>
                     }
                   </td>
-                  <td>
+                  <td class="act-cell">
                     @if (canManage(m)) {
                       <div class="actions">
-                        <button appWrite type="button" class="btn btn-ghost btn-icon btn-sm" (click)="open({ kind: 'edit', member: m })" title="Editar"><app-icon name="edit" [size]="16" /></button>
+                        <button appWrite type="button" class="icon-btn" (click)="open({ kind: 'edit', member: m })" title="Editar rol, sucursales y acceso" [attr.aria-label]="'Editar a ' + m.firstName"><app-icon name="edit" [size]="16" /></button>
                         @if (m.type === 'staff') {
-                          <button appWrite type="button" class="btn btn-ghost btn-icon btn-sm" (click)="open({ kind: 'password', member: m })" title="Cambiar contraseña">
+                          <button appWrite type="button" class="icon-btn" (click)="open({ kind: 'password', member: m })" title="Cambiar contraseña" [attr.aria-label]="'Cambiar la contraseña de ' + m.firstName">
                             <app-icon name="lock" [size]="16" />
                           </button>
                         }
-                        <button appWrite type="button" class="btn btn-ghost btn-icon btn-sm" (click)="remove(m)" title="Quitar del negocio"><app-icon name="trash" [size]="16" /></button>
                       </div>
                     }
                   </td>
                 </tr>
               } @empty {
                 <tr>
-                  <td colspan="6"><div class="empty">Cargando…</div></td>
+                  <td colspan="6"><div class="state-empty">Cargando…</div></td>
                 </tr>
               }
             </tbody>
@@ -156,8 +185,8 @@ const ROLE_HELP: Record<RoleName, string> = {
       </section>
 
       @if (invitations().length) {
-        <section class="card">
-          <div class="card-pad">
+        <section class="panel">
+          <div class="panel-head">
             <h2>Invitaciones pendientes</h2>
             <p class="small muted">El link del mail vence a los 7 días. Mientras tanto ocupan un lugar del plan.</p>
           </div>
@@ -175,11 +204,11 @@ const ROLE_HELP: Record<RoleName, string> = {
                 @for (i of invitations(); track i.id) {
                   <tr>
                     <td>{{ i.email }}</td>
-                    <td><span class="chip">{{ i.role.name }}</span></td>
+                    <td><span class="role">{{ i.role.name }}</span></td>
                     <td class="small">{{ i.expiresAt | date: 'dd/MM HH:mm' }}</td>
                     <td class="right">
                       @if (assignable(i.role.name)) {
-                        <button appWrite type="button" class="btn btn-ghost btn-sm" (click)="revoke(i)"><app-icon name="x" [size]="16" /> Cancelar</button>
+                        <button appWrite type="button" class="pill" (click)="revoke(i)"><app-icon name="x" [size]="15" /> Cancelar</button>
                       }
                     </td>
                   </tr>
@@ -261,14 +290,18 @@ const ROLE_HELP: Record<RoleName, string> = {
                 </div>
               }
               <ng-container *ngTemplateOutlet="roleAndBranches" />
-              <label class="check">
-                <input type="checkbox" name="active" [(ngModel)]="form.isActive" />
-                <span>Puede entrar a este negocio</span>
-              </label>
+              <div class="access-row">
+                <span class="grow">
+                  <strong>Puede entrar a este negocio</strong>
+                  <span class="small muted" style="display: block">Si lo apagás, no puede entrar hasta que lo vuelvas a activar.</span>
+                </span>
+                <button type="button" class="switch" role="switch" [attr.aria-checked]="form.isActive" [class.on]="form.isActive" (click)="form.isActive = !form.isActive" aria-label="Puede entrar a este negocio"><span></span></button>
+              </div>
             </form>
-            <div modal-footer>
-              <button type="button" class="btn" (click)="close()">Cancelar</button>
-              <button appWrite type="submit" form="edit-form" class="btn btn-primary" [disabled]="busy()">Guardar</button>
+            <div modal-footer class="edit-footer">
+              <button appWrite type="button" class="btn btn-danger del" (click)="remove(e.member)"><app-icon name="trash" [size]="16" /> Quitar del negocio</button>
+              <button type="button" class="btn cancel" (click)="close()">Cancelar</button>
+              <button appWrite type="submit" form="edit-form" class="btn btn-primary save" [disabled]="busy()">Guardar</button>
             </div>
           </app-modal>
         }
@@ -295,7 +328,7 @@ const ROLE_HELP: Record<RoleName, string> = {
         <span class="label">Rol</span>
         <div class="roles">
           @for (r of assignableRoles(); track r.id) {
-            <label class="role-opt" [class.active]="form.roleId === r.id">
+            <label class="choice" [class.active]="form.roleId === r.id">
               <input type="radio" name="role" [value]="r.id" [(ngModel)]="form.roleId" />
               <span>
                 <strong>{{ r.name }}</strong>
@@ -312,11 +345,12 @@ const ROLE_HELP: Record<RoleName, string> = {
       @if (hasBranches()) {
         <div class="field">
           <span class="label">Sucursales donde trabaja</span>
-          <div class="branches">
+          <div class="toggle-pills">
             @for (b of auth.branches(); track b.id) {
-              <label class="check">
+              <label class="toggle-pill" [class.on]="form.branchIds.includes(b.id)">
                 <input type="checkbox" [checked]="form.branchIds.includes(b.id)" (change)="toggleBranch(b.id)" />
-                <span>{{ b.name }}</span>
+                <app-icon [name]="form.branchIds.includes(b.id) ? 'check' : 'store'" [size]="15" />
+                {{ b.name }}
               </label>
             }
           </div>
@@ -327,6 +361,10 @@ const ROLE_HELP: Record<RoleName, string> = {
   `,
 })
 export class Team implements OnInit {
+  protected initials(m: Member): string {
+    return ((m.firstName?.[0] ?? '') + (m.lastName?.[0] ?? '')).toUpperCase() || '?';
+  }
+
   /**
    * Invitar por email queda apagado: los usuarios del negocio se crean con usuario@código y contraseña,
    * así no se mezclan con cuentas personales. La API y la pantalla siguen, por si se vuelve a habilitar.
@@ -525,6 +563,7 @@ export class Team implements OnInit {
     if (!ok) return;
     this.api.removeMember(m.id).subscribe({
       next: () => {
+        this.close();
         this.toast.success('Usuario quitado.');
         this.load();
       },

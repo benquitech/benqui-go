@@ -1,58 +1,76 @@
 <div class="page">
-  <div class="page-head">
-    <h1>Tu caja</h1>
-    @if (cash.current(); as c) {
-      <span class="chip chip-success"><span class="dot"></span> Abierta desde las {{ c.session.openedAt | date: 'HH:mm' }} · {{ c.session.openedByName }}</span>
-      <button appWrite type="button" class="btn btn-primary" data-tour="cash-close" (click)="startClose()"><app-icon name="lock" [size]="18" /> Cerrar caja</button>
-    } @else if (cash.openElsewhere(); as other) {
-      <span class="chip chip-warn">Abierta en {{ other.branchName }}</span>
-    } @else if (cash.loaded()) {
-      <span class="chip chip-danger">Cerrada</span>
+  <header class="head">
+    <div class="head-title">
+      <h1>Tu caja</h1>
+      <span class="head-sub">
+        @if (auth.branches().length > 1) {
+          {{ auth.branch()?.name }} ·
+        }
+        @if (cash.current(); as c) {
+          Abierta desde las {{ c.session.openedAt | date: 'HH:mm' }} por {{ c.session.openedByName }}
+        } @else if (cash.openElsewhere(); as other) {
+          Abierta en {{ other.branchName }}
+        } @else {
+          Contá el cambio y abrila para empezar a vender
+        }
+      </span>
+    </div>
+    @if (cash.loaded()) {
+      <span class="cash-pill" [class.open]="cash.isOpen()" [class.away]="!cash.isOpen() && cash.openElsewhere()"><span class="dot"></span>{{ cash.isOpen() ? 'Caja abierta' : cash.openElsewhere() ? 'En otra sucursal' : 'Caja cerrada' }}</span>
     }
-  </div>
+    @if (cash.current()) {
+      <button appWrite type="button" class="btn-dark" data-tour="cash-close" (click)="startClose()"><app-icon name="lock" [size]="18" /> Cerrar caja</button>
+    }
+  </header>
 
   @if (!cash.loaded()) {
-    <div class="card empty">Cargando…</div>
+    <div class="panel empty">Cargando…</div>
   } @else if (cash.current(); as c) {
-    <div class="stats">
-      <div class="card stat">
-        <div class="stat-label">Fondo inicial</div>
-        <div class="stat-value">{{ c.session.openingAmount | money }}</div>
+    <section class="hero" data-tour="cash-expected">
+      <div class="hero-main">
+        <span class="hero-label">Efectivo que debería haber en el cajón</span>
+        <strong class="hero-value num">{{ c.expectedCash | money }}</strong>
       </div>
-      <div class="card stat">
-        <div class="stat-label">Ventas del turno ({{ c.salesCount }})</div>
-        <div class="stat-value">{{ c.salesTotal | money }}</div>
+      <div class="hero-stats">
+        <div class="hero-stat">
+          <span>Fondo inicial</span>
+          <strong class="num">{{ c.session.openingAmount | money }}</strong>
+        </div>
+        <div class="hero-stat">
+          <span>Ventas del turno</span>
+          <strong class="num">{{ c.salesTotal | money }}</strong>
+          <small>{{ c.salesCount }} venta{{ c.salesCount === 1 ? '' : 's' }}</small>
+        </div>
       </div>
-      <div class="card stat highlight" data-tour="cash-expected">
-        <div class="stat-label">Efectivo que debería haber</div>
-        <div class="stat-value">{{ c.expectedCash | money }}</div>
-      </div>
-    </div>
+    </section>
 
     <div class="cols">
-      <div class="card card-pad stack">
+      <section class="panel">
         <h2>Por medio de pago</h2>
-        @for (m of c.byMethod; track m.name) {
-          <div class="kv">
-            <span>{{ m.name }}</span><strong class="num">{{ m.total | money }}</strong>
-          </div>
-        } @empty {
-          <p class="muted">Todavía no hay ventas en este turno.</p>
-        }
-        <hr />
-        <h2>Efectivo</h2>
-        <div class="kv"><span>Fondo inicial</span><span class="num">{{ c.session.openingAmount | money }}</span></div>
-        <div class="kv">
-          <span>Ventas en efectivo</span>
-          <span class="num">{{ cashSales() | money }}</span>
+        <div class="methods">
+          @for (m of c.byMethod; track m.name) {
+            <div class="method">
+              <span class="m-icon"><app-icon [name]="kindIcon[m.kind]" [size]="18" /></span>
+              <div class="m-info">
+                <div class="m-row"><span>{{ m.name }}</span><strong class="num">{{ m.total | money }}</strong></div>
+                <div class="bar"><span [style.width.%]="share(m.total, c.salesTotal)"></span></div>
+              </div>
+            </div>
+          } @empty {
+            <p class="muted">Todavía no hay ventas en este turno.</p>
+          }
         </div>
+
+        <h2 class="sep">Efectivo</h2>
+        <div class="kv"><span>Fondo inicial</span><span class="num">{{ c.session.openingAmount | money }}</span></div>
+        <div class="kv"><span>Ventas en efectivo</span><span class="num">{{ cashSales() | money }}</span></div>
         <div class="kv"><span>Cobros de fiado en efectivo</span><span class="num">{{ c.accountPaymentsCash | money }}</span></div>
-        <div class="kv"><span>Ingresos</span><span class="num success-text">{{ c.incomes | money }}</span></div>
+        <div class="kv"><span>Ingresos</span><span class="num success-text">+{{ c.incomes | money }}</span></div>
         <div class="kv"><span>Gastos</span><span class="num danger-text">−{{ c.expenses | money }}</span></div>
         <div class="kv"><span>Retiros</span><span class="num danger-text">−{{ c.withdrawals | money }}</span></div>
         @if (c.voidedElsewhere) {
           <div class="kv" title="Ventas de tu caja que otro anuló desde la suya: el efectivo quedó en tu cajón">
-            <span>Anuladas desde otra caja</span><span class="num success-text">{{ c.voidedElsewhere | money }}</span>
+            <span>Anuladas desde otra caja</span><span class="num success-text">+{{ c.voidedElsewhere | money }}</span>
           </div>
         }
         @if (c.voidRefunds) {
@@ -61,60 +79,66 @@
           </div>
         }
         <div class="kv total"><span>Esperado en caja</span><strong class="num">{{ c.expectedCash | money }}</strong></div>
-      </div>
+      </section>
 
-      <div class="card card-pad stack">
-        <div class="row wrap" data-tour="cash-movements">
-          <h2 class="grow">Movimientos del turno</h2>
-          @for (t of movementTypes; track t) {
-            <button appWrite type="button" class="btn btn-sm" (click)="startMovement(t)">
-              <app-icon [name]="MOVEMENT[t].icon" [size]="16" /> {{ MOVEMENT[t].label }}
-            </button>
-          }
+      <section class="panel" data-tour="cash-movements">
+        <div class="panel-head">
+          <h2>Movimientos del turno</h2>
+          <div class="mov-actions">
+            @for (t of movementTypes; track t) {
+              <button appWrite type="button" class="pill" [class.in]="t === 'INCOME'" (click)="startMovement(t)">
+                <app-icon [name]="t === 'INCOME' ? 'plus' : 'minus'" [size]="15" [stroke]="2.4" /> {{ MOVEMENT[t].label }}
+              </button>
+            }
+          </div>
         </div>
         @for (m of c.movements; track m.id) {
           <div class="movement">
-            <span class="chip" [class.chip-success]="m.type === 'INCOME'" [class.chip-danger]="m.type !== 'INCOME'">{{ MOVEMENT[m.type].label }}</span>
-            <span class="grow">{{ m.reason }}</span>
-            <span class="muted small">{{ m.createdAt | date: 'HH:mm' }}</span>
+            <span class="mv-icon" [class.in]="m.type === 'INCOME'"><app-icon [name]="MOVEMENT[m.type].icon" [size]="17" /></span>
+            <div class="mv-info">
+              <span class="mv-reason">{{ m.reason || MOVEMENT[m.type].label }}</span>
+              <span class="muted small">{{ MOVEMENT[m.type].label }} · {{ m.createdAt | date: 'HH:mm' }}</span>
+            </div>
             <strong class="num" [class.success-text]="m.type === 'INCOME'" [class.danger-text]="m.type !== 'INCOME'">
               {{ m.type === 'INCOME' ? '+' : '−' }}{{ m.amount | money }}
             </strong>
           </div>
         } @empty {
-          <p class="muted">Sin ingresos, gastos ni retiros. Registralos acá para que el arqueo cierre justo.</p>
+          <div class="mv-empty">
+            <app-icon name="cash" [size]="36" [stroke]="1.5" />
+            <p>Sin ingresos, gastos ni retiros.</p>
+            <p class="small">Registralos acá para que el arqueo cierre justo.</p>
+          </div>
         }
-      </div>
+      </section>
     </div>
   } @else if (cash.openElsewhere(); as other) {
-    <div class="card open-card">
-      <span class="big-emoji">🏪</span>
+    <section class="open-card">
+      <span class="oc-icon"><app-icon name="store" [size]="28" /></span>
       <h2>Tu caja está abierta en {{ other.branchName }}</h2>
       <p class="muted">
         La abriste {{ isToday(other.openedAt) ? 'hoy a las ' + (other.openedAt | date: 'HH:mm') : 'el ' + (other.openedAt | date: 'dd/MM/yyyy') + ' a las ' + (other.openedAt | date: 'HH:mm') }}.
         Cada persona tiene una sola caja en todo el negocio: para verla, cerrarla o vender, cambiá a {{ other.branchName }}.
       </p>
-      <button type="button" class="btn btn-primary btn-lg" (click)="branches.go(other.branchId)">Ir a {{ other.branchName }}</button>
-    </div>
+      <button type="button" class="btn-cta" (click)="branches.go(other.branchId)">Ir a {{ other.branchName }}</button>
+    </section>
   } @else {
-    <div class="card open-card" data-tour="cash-open-page">
-      <span class="big-emoji">🔒</span>
+    <section class="open-card" data-tour="cash-open-page">
+      <span class="oc-icon"><app-icon name="lock" [size]="28" /></span>
       <h2>No tenés la caja abierta</h2>
       <p class="muted">Contá el cambio con el que arrancás y abrí tu caja para empezar a vender. Tus ventas y movimientos quedan en tu caja, separados de los demás.</p>
-      <form class="stack" (ngSubmit)="open()">
-        <div class="field">
-          <label for="opening">Fondo inicial (cambio)</label>
-          <input appNumber id="opening" name="opening" class="input input-lg input-money" inputmode="decimal" placeholder="$ 0" [(ngModel)]="openingRaw" autocomplete="off" />
-        </div>
-        <button appWrite type="submit" class="btn btn-primary btn-lg" [disabled]="busy()">Abrir caja</button>
+      <form class="oc-form" (ngSubmit)="open()">
+        <label for="opening">Fondo inicial (cambio)</label>
+        <input appNumber id="opening" name="opening" class="big-input input-money" inputmode="decimal" placeholder="$ 0" [(ngModel)]="openingRaw" autocomplete="off" />
+        <button appWrite type="submit" class="btn-cta" [disabled]="busy()">Abrir caja</button>
       </form>
-    </div>
+    </section>
   }
 
   @if (isAdmin() && othersOpen().length) {
-    <div class="card">
-      <div class="card-pad row">
-        <h2 class="grow">Cajas abiertas de otros usuarios</h2>
+    <section class="panel flush">
+      <div class="panel-head">
+        <h2>Cajas abiertas de otros usuarios</h2>
         <button type="button" class="btn btn-sm btn-ghost" (click)="loadOthers()"><app-icon name="refresh" [size]="16" /> Actualizar</button>
       </div>
       <div class="table-wrap">
@@ -143,13 +167,13 @@
           </tbody>
         </table>
       </div>
-      <p class="card-pad muted small">Cerralas solo si esa persona se fue sin cerrar: contá el efectivo de su cajón. El cierre queda registrado a tu nombre.</p>
-    </div>
+      <p class="panel-foot muted small">Cerralas solo si esa persona se fue sin cerrar: contá el efectivo de su cajón. El cierre queda registrado a tu nombre.</p>
+    </section>
   }
 
-  <div class="card">
-    <div class="card-pad row wrap">
-      <h2 class="grow">{{ isAdmin() ? 'Cajas anteriores' : 'Tus cajas anteriores' }}</h2>
+  <section class="panel flush">
+    <div class="panel-head">
+      <h2>{{ isAdmin() ? 'Cajas anteriores' : 'Tus cajas anteriores' }}</h2>
       @if (isAdmin() && historyUsers().length > 1) {
         <select class="input history-filter" aria-label="Filtrar por usuario" [ngModel]="historyUser()" (ngModelChange)="filterHistory($event)">
           <option value="">Todos los usuarios</option>
@@ -206,7 +230,7 @@
         </tbody>
       </table>
     </div>
-  </div>
+  </section>
 </div>
 
 @if (movementType(); as t) {
@@ -214,7 +238,7 @@
     <form id="mov-form" class="stack" (ngSubmit)="saveMovement()">
       <div class="field">
         <label for="mov-amount">Monto</label>
-        <input appNumber id="mov-amount" name="amount" class="input input-lg input-money" inputmode="decimal" placeholder="$ 0" [(ngModel)]="movementAmount" autofocus autocomplete="off" />
+        <input appNumber id="mov-amount" name="amount" class="big-input input-money" inputmode="decimal" placeholder="$ 0" [(ngModel)]="movementAmount" autofocus autocomplete="off" />
       </div>
       <div class="field">
         <label for="mov-reason">Motivo</label>
@@ -231,10 +255,13 @@
 @if (closing(); as t) {
   <app-modal [title]="t.id ? 'Cerrar la caja de ' + t.name : 'Cerrar caja'" [width]="460" (closed)="cancelClose()">
     <form id="close-form" class="stack" (ngSubmit)="confirmClose()">
-      <div class="kv big"><span>Debería haber en efectivo</span><strong class="num">{{ t.expected | money }}</strong></div>
+      <div class="expected">
+        <span>Debería haber en efectivo</span>
+        <strong class="num">{{ t.expected | money }}</strong>
+      </div>
       <div class="field">
         <label for="counted">¿Cuánto efectivo contaste?</label>
-        <input appNumber id="counted" name="counted" class="input input-lg input-money" inputmode="decimal" placeholder="$ 0" [ngModel]="countedRaw()" (ngModelChange)="countedRaw.set($event)" autofocus autocomplete="off" />
+        <input appNumber id="counted" name="counted" class="big-input input-money" inputmode="decimal" placeholder="$ 0" [ngModel]="countedRaw()" (ngModelChange)="countedRaw.set($event)" autofocus autocomplete="off" />
       </div>
       @if (difference(); as d) {
         <div class="diff" [class.ok]="d > 0" [class.bad]="d < 0">
@@ -242,7 +269,7 @@
           <strong class="num">{{ (d < 0 ? -d : d) | money }}</strong>
         </div>
       } @else if (difference() === 0) {
-        <div class="diff ok"><span>¡Caja justa!</span><strong>👌</strong></div>
+        <div class="diff ok"><span>¡Caja justa!</span><app-icon name="check" [size]="26" [stroke]="3" /></div>
       }
       <div class="field">
         <label for="notes">Notas (opcional)</label>
@@ -251,7 +278,7 @@
     </form>
     <div modal-footer>
       <button type="button" class="btn" (click)="cancelClose()">Cancelar</button>
-      <button appWrite type="submit" form="close-form" class="btn btn-primary" [disabled]="busy()">Cerrar caja</button>
+      <button appWrite type="submit" form="close-form" class="btn-dark" [disabled]="busy()"><app-icon name="lock" [size]="17" /> Cerrar caja</button>
     </div>
   </app-modal>
 }

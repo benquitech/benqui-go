@@ -516,3 +516,471 @@ table.table {
   opacity: 0.5 !important;
   cursor: not-allowed !important;
 }
+
+// ---------- Diseño de pantallas (mismo lenguaje que Vender y Caja) ----------
+// Fondo blanco, encabezado con subtítulo, buscador grande gris, paneles con borde fino,
+// números grandes y celeste como acento.
+.screen {
+  display: block;
+  min-height: 100dvh;
+  background: var(--surface);
+  .page {
+    gap: 18px;
+    padding: 24px 28px 32px;
+    @media (max-width: 720px) {
+      padding: 16px 14px 24px;
+    }
+  }
+}
+.screen-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  h1 {
+    margin: 0;
+    font-size: 1.75rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+  }
+  .screen-title {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-right: auto;
+  }
+  .screen-sub {
+    font-size: 0.9rem;
+    color: var(--text-2);
+  }
+}
+.searchbox {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 0 16px;
+  border: 2px solid transparent;
+  border-radius: 14px;
+  background: var(--bg);
+  color: var(--text-2);
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+  &:focus-within {
+    background: var(--surface);
+    border-color: var(--cyan);
+  }
+  input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    font: inherit;
+    font-size: 1.05rem;
+    color: var(--text);
+  }
+}
+// Grupo de opciones redondeadas (Hoy / Ayer / 7 días, filtros).
+.pills {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-2);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background 0.15s,
+    color 0.15s;
+  &:hover {
+    border-color: var(--line-strong);
+    color: var(--text);
+  }
+  &.on {
+    border-color: var(--cyan);
+    background: #ecfeff;
+    color: var(--text);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--cyan);
+    outline-offset: 2px;
+  }
+}
+.panel {
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  min-width: 0;
+  overflow: hidden;
+  .panel-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 16px 20px 12px;
+    h2 {
+      margin: 0 auto 0 0;
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+  }
+  table.table {
+    th {
+      background: transparent;
+      border-top: 1px solid var(--line);
+    }
+    td {
+      padding-top: 12px;
+      padding-bottom: 12px;
+    }
+    th:first-child,
+    td:first-child {
+      padding-left: 20px;
+    }
+    th:last-child,
+    td:last-child {
+      padding-right: 20px;
+    }
+  }
+}
+// Resumen con un número protagonista y datos al costado.
+.kpis {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 32px;
+  padding: 20px 24px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: #fbfcfd;
+  .kpi-main {
+    flex: 1 1 240px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    span {
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--text-2);
+    }
+    strong {
+      font-size: 2.6rem;
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      line-height: 1.05;
+    }
+  }
+  .kpi {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding-left: 18px;
+    border-left: 3px solid var(--line);
+    span {
+      font-size: 0.85rem;
+      color: var(--text-2);
+    }
+    strong {
+      font-size: 1.4rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    &.accent {
+      border-left-color: var(--cyan);
+    }
+    &.warn {
+      border-left-color: #f59e0b;
+    }
+    &.danger {
+      border-left-color: var(--danger);
+    }
+    &.success {
+      border-left-color: #16a34a;
+    }
+  }
+}
+// Panel con contenido suelto (no tabla).
+.panel-pad {
+  padding: 18px 22px 22px;
+  h2 {
+    margin: 0 0 14px;
+    font-size: 1.05rem;
+    font-weight: 700;
+  }
+}
+.btn-dark,
+.btn-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 12px;
+  font: inherit;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  text-decoration: none;
+  transition:
+    transform 0.1s,
+    filter 0.15s;
+  &:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+  &:disabled {
+    background: var(--line);
+    color: var(--muted);
+    cursor: not-allowed;
+  }
+}
+.btn-dark {
+  background: var(--navy-950);
+  color: #fff;
+  &:hover:not(:disabled) {
+    filter: brightness(1.25);
+  }
+  &:focus-visible {
+    outline: 3px solid var(--cyan);
+    outline-offset: 2px;
+  }
+}
+.btn-cta {
+  background: var(--cyan);
+  color: var(--navy-950);
+  font-weight: 800;
+  &:hover:not(:disabled) {
+    filter: brightness(0.95);
+  }
+  &:focus-visible {
+    outline: 3px solid var(--navy-950);
+    outline-offset: 2px;
+  }
+}
+.state-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 36px 12px;
+  text-align: center;
+  color: var(--text-2);
+  app-icon {
+    color: var(--line-strong);
+  }
+}
+
+// ---------- Formularios dentro de los modales y de las pantallas con .soft-form (mismo lenguaje que Vender) ----------
+app-modal,
+.soft-form {
+  .field {
+    gap: 6px;
+    label,
+    .label {
+      font-size: 0.85rem;
+    }
+  }
+  .input,
+  select.input,
+  textarea.input {
+    min-height: 46px;
+    padding: 10px 14px;
+    border: 2px solid transparent;
+    border-radius: 12px;
+    background: var(--bg);
+    transition:
+      border-color 0.15s,
+      background 0.15s;
+    &:focus {
+      background: var(--surface);
+      border-color: var(--cyan);
+      box-shadow: none;
+    }
+    &.invalid {
+      border-color: var(--danger);
+    }
+  }
+  textarea.input {
+    min-height: 0;
+  }
+  .input-lg {
+    min-height: 56px;
+    font-size: 1.35rem;
+    font-weight: 700;
+  }
+  // Opciones como píldoras (en lugar del control gris).
+  .segmented {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 0;
+    border: 0;
+    background: none;
+    button {
+      height: 38px;
+      padding: 0 14px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--text-2);
+      transition:
+        border-color 0.15s,
+        background 0.15s;
+      &:hover {
+        border-color: var(--line-strong);
+      }
+      &.active {
+        border-color: var(--cyan);
+        background: #ecfeff;
+        color: var(--text);
+        box-shadow: none;
+      }
+    }
+  }
+  .check input[type='checkbox'] {
+    accent-color: #0891b2;
+    width: 17px;
+    height: 17px;
+  }
+  .btn {
+    min-height: 44px;
+    border-radius: 12px;
+  }
+  .btn-sm {
+    min-height: 34px;
+  }
+  .btn-primary {
+    background: var(--cyan);
+    border-color: var(--cyan);
+    color: var(--navy-950);
+    font-weight: 800;
+    &:hover:not(:disabled) {
+      background: var(--cyan);
+      border-color: var(--cyan);
+      filter: brightness(0.95);
+    }
+    &:focus-visible {
+      outline: 3px solid var(--navy-950);
+    }
+  }
+  .table-wrap {
+    border-radius: 14px;
+  }
+}
+
+// Interruptor (activar / desactivar).
+.switch {
+  position: relative;
+  flex-shrink: 0;
+  width: 46px;
+  height: 28px;
+  border-radius: 999px;
+  border: 0;
+  background: var(--line-strong);
+  cursor: pointer;
+  transition: background 0.15s;
+  span {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: var(--shadow);
+    transition: transform 0.18s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+  }
+  &.on {
+    background: var(--cyan);
+    span {
+      transform: translateX(18px);
+    }
+  }
+  &:focus-visible {
+    outline: 3px solid var(--navy-950);
+    outline-offset: 2px;
+  }
+}
+// Opción elegible tipo tarjeta (roles, etc.).
+.choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+  &:hover {
+    border-color: var(--line-strong);
+  }
+  &.active {
+    border-color: var(--cyan);
+    background: #ecfeff;
+    box-shadow: inset 0 0 0 1px var(--cyan);
+  }
+  input[type='radio'] {
+    margin-top: 3px;
+    accent-color: #0891b2;
+    width: 17px;
+    height: 17px;
+  }
+}
+// Toggle redondeado con tilde (sucursales).
+.toggle-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.toggle-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--muted);
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    border-color 0.15s,
+    color 0.15s;
+  &.on {
+    border-color: color-mix(in srgb, var(--cyan) 70%, transparent);
+    background: #ecfeff;
+    color: var(--text);
+  }
+  input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+  &:has(input:focus-visible) {
+    outline: 2px solid var(--cyan);
+    outline-offset: 2px;
+  }
+}

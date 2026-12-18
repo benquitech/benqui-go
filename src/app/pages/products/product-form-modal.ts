@@ -46,7 +46,13 @@ const fmt = (n: number | null | undefined) => (n == null ? '' : String(n).replac
     .photo-actions { display: flex; flex-wrap: wrap; gap: 6px; }
     .file { position: relative; overflow: hidden; }
     .file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
-    .checks { display: flex; flex-wrap: wrap; gap: 18px; }
+    .checks { display: flex; flex-wrap: wrap; gap: 10px 18px; }
+    /* Celular: los campos cortos de a dos (códigos, costo y margen, stocks); categoría y precio a lo ancho. */
+    @media (max-width: 640px) {
+      .pf-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+      .pf-grid .wide { grid-column: 1 / -1; }
+      .pf-grid .hint { font-size: 0.72rem; }
+    }
     .branches { display: flex; flex-wrap: wrap; gap: 8px; }
     .branch {
       position: relative; display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 999px;
@@ -63,21 +69,24 @@ const fmt = (n: number | null | undefined) => (n == null ? '' : String(n).replac
     .margin { display: flex; align-items: center; gap: 6px; }
     .margin input { max-width: 90px; }
     .ref {
-      display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 14px;
-      border-radius: var(--radius-lg); border: 1px solid color-mix(in srgb, var(--primary) 30%, transparent);
-      background: color-mix(in srgb, var(--primary) 7%, white);
+      display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 14px;
+      border-radius: 14px; border: 1px solid color-mix(in srgb, var(--cyan) 45%, transparent); background: #ecfeff;
     }
+    .ref-icon { width: 36px; height: 36px; flex-shrink: 0; border-radius: 10px; display: grid; place-items: center; background: var(--surface); color: var(--primary); }
+    .searching { display: inline-flex; align-items: center; gap: 6px; }
+    .star { color: #f59e0b; vertical-align: -3px; }
+    .photo { padding: 14px; border-radius: 16px; background: #fbfcfd; border: 1px solid var(--line); }
     .ref .txt { flex: 1 1 260px; display: flex; flex-direction: column; gap: 2px; }
   `,
   template: `
     <app-modal [title]="product() ? 'Editar producto' : 'Nuevo producto'" [width]="640" (closed)="cancel.emit()">
       <form id="prod-form" class="stack" (ngSubmit)="save()">
         @if (searching()) {
-          <div class="small muted" role="status">🔎 Buscando el código en los precios de SEPA…</div>
+          <div class="searching small muted" role="status"><app-icon name="search" [size]="15" /> Buscando el código en los precios de SEPA…</div>
         }
         @if (suggestion(); as r) {
           <div class="ref" role="status">
-            <span aria-hidden="true">🏷️</span>
+            <span class="ref-icon" aria-hidden="true"><app-icon name="tag" [size]="18" /></span>
             <div class="txt">
               <strong>{{ r.name }}</strong>
               <span class="small muted">
@@ -123,8 +132,8 @@ const fmt = (n: number | null | undefined) => (n == null ? '' : String(n).replac
           <input id="pf-name" name="name" class="input" [(ngModel)]="name" placeholder="Ej: Coca-Cola 500 ml" autofocus autocomplete="off" />
         </div>
 
-        <div class="grid-3">
-          <div class="field">
+        <div class="grid-3 pf-grid">
+          <div class="field wide">
             <label for="pf-cat">Categoría</label>
             <select id="pf-cat" name="cat" class="input" [(ngModel)]="categoryId">
               <option [ngValue]="null">Sin categoría</option>
@@ -151,7 +160,7 @@ const fmt = (n: number | null | undefined) => (n == null ? '' : String(n).replac
           </div>
         </div>
 
-        <div class="grid-3">
+        <div class="grid-3 pf-grid">
           <div class="field">
             <label for="pf-cost">Costo{{ saleUnit() === 'KG' ? ' por kg' : '' }}</label>
             <input appNumber id="pf-cost" name="cost" class="input input-money" inputmode="decimal" [ngModel]="costRaw" (ngModelChange)="onCost($event)" placeholder="$ 0" autocomplete="off" />
@@ -161,7 +170,7 @@ const fmt = (n: number | null | undefined) => (n == null ? '' : String(n).replac
             <input appNumber="1" allowNegative id="pf-margin" name="margin" class="input input-money" inputmode="decimal" [ngModel]="marginRaw" (ngModelChange)="onMargin($event)" placeholder="—" autocomplete="off" />
             <span class="hint">Tipealo y calcula el precio</span>
           </div>
-          <div class="field">
+          <div class="field wide">
             <label for="pf-price">Precio de venta{{ saleUnit() === 'KG' ? ' por kg' : '' }} *</label>
             <input appNumber id="pf-price" name="price" class="input input-money" inputmode="decimal" [ngModel]="priceRaw" (ngModelChange)="onPrice($event)" placeholder="$ 0" autocomplete="off" />
             <span class="hint">0 = precio libre (se tipea al vender)</span>
@@ -170,7 +179,7 @@ const fmt = (n: number | null | undefined) => (n == null ? '' : String(n).replac
 
         <label class="check"><input type="checkbox" name="track" [(ngModel)]="trackStock" /> Controla stock</label>
         @if (trackStock) {
-          <div class="grid-2">
+          <div class="grid-2 pf-grid">
             @if (!product()) {
               <div class="field">
                 <label for="pf-stock">Stock inicial</label>
@@ -185,7 +194,7 @@ const fmt = (n: number | null | undefined) => (n == null ? '' : String(n).replac
         }
 
         <div class="checks">
-          <label class="check"><input type="checkbox" name="fav" [(ngModel)]="isFavorite" /> ⭐ Favorito (aparece primero al vender)</label>
+          <label class="check"><input type="checkbox" name="fav" [(ngModel)]="isFavorite" /> <app-icon name="star" [size]="16" class="star" /> Favorito (aparece primero al vender)</label>
           <label class="check"><input type="checkbox" name="active" [(ngModel)]="isActive" /> Activo</label>
         </div>
 

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { storage } from '../core/storage';
 import { BranchSwitcher } from '../shared/branch-switcher';
 import { AccountApi } from '../core/account-api';
@@ -88,9 +88,10 @@ function trialEndText(endsAt: string | null, daysLeft: number): string {
           <span class="branch-name">{{ b.name }}</span>
         </button>
       }
-      <div class="items" data-tour="nav">
-        @for (item of nav(); track item.path) {
-          <a [routerLink]="item.path" routerLinkActive="active" class="item" [title]="item.feature && !auth.hasFeature(item.feature) ? 'No incluido en tu plan' : item.label">
+      <div class="items-wrap">
+      <div #navItems class="items" data-tour="nav">
+        @for (item of nav(); track item.path; let i = $index) {
+          <a [routerLink]="item.path" routerLinkActive="active" class="item" [class.extra]="i >= mobileMain" [title]="item.feature && !auth.hasFeature(item.feature) ? 'No incluido en tu plan' : item.label">
             <span class="icon-wrap">
               <app-icon [name]="item.icon" [size]="22" />
               @if (item.path === '/caja' && cash.loaded()) {
@@ -106,6 +107,12 @@ function trialEndText(endsAt: string | null, daysLeft: number): string {
             <span class="label">{{ item.label }}</span>
           </a>
         }
+        <!-- Celular: las primeras opciones quedan fijas y el resto se abre con "Más". -->
+        <button type="button" class="item more-btn" [class.active]="extraActive()" (click)="moreOpen.set(true)" aria-haspopup="menu" [attr.aria-expanded]="moreOpen()">
+          <span class="icon-wrap"><app-icon name="grid" [size]="22" /></span>
+          <span class="label">Más</span>
+        </button>
+      </div>
       </div>
       <div class="bottom">
         <button type="button" class="avatar" (click)="menuOpen.set(true)" [title]="auth.displayName() + ' · ' + auth.role()">{{ initials() }}</button>
@@ -129,6 +136,35 @@ function trialEndText(endsAt: string | null, daysLeft: number): string {
             <app-icon [name]="b.id === auth.branch()?.id ? 'check' : 'store'" [size]="18" /> {{ b.name }}
           </button>
         }
+      </div>
+    }
+
+    @if (moreOpen()) {
+      <div class="menu-backdrop" (click)="moreOpen.set(false)"></div>
+      <div class="menu more-menu" role="menu" (keydown.escape)="moreOpen.set(false)">
+        <div class="more-grid">
+          @for (item of extraNav(); track item.path) {
+            <a [routerLink]="item.path" routerLinkActive="active" class="more-item" (click)="moreOpen.set(false)">
+              <span class="mi-icon">
+                <app-icon [name]="item.icon" [size]="22" />
+                @if (item.feature && !auth.hasFeature(item.feature)) {
+                  <span class="lock" aria-label="No incluido en tu plan"><app-icon name="lock" [size]="10" [stroke]="2.5" /></span>
+                }
+              </span>
+              <span>{{ item.label }}</span>
+            </a>
+          }
+          @if (hasTour()) {
+            <button type="button" class="more-item" (click)="moreOpen.set(false); startTour(true)">
+              <span class="mi-icon"><app-icon name="help" [size]="22" /></span>
+              <span>Ayuda</span>
+            </button>
+          }
+          <button type="button" class="more-item" (click)="moreOpen.set(false); menuOpen.set(true)">
+            <span class="mi-icon"><app-icon name="user" [size]="22" /></span>
+            <span>Cuenta</span>
+          </button>
+        </div>
       </div>
     }
 
@@ -204,7 +240,7 @@ function trialEndText(endsAt: string | null, daysLeft: number): string {
         <div class="page">
           <div class="card">
             <div class="empty">
-              <div class="empty-icon">⚠️</div>
+              <app-icon name="alert" [size]="36" [stroke]="1.5" />
               No se pudieron cargar los datos del negocio.
               <div><button type="button" class="btn btn-sm" (click)="load()"><app-icon name="refresh" [size]="16" /> Reintentar</button></div>
             </div>
@@ -256,6 +292,24 @@ export class Shell {
     return u ? ((u.firstName[0] ?? '') + (u.lastName[0] ?? '')).toUpperCase() : '';
   });
   protected readonly menuOpen = signal(false);
+  /** Celular: cuántas opciones quedan fijas en la barra de abajo; el resto va en "Más". */
+  protected readonly mobileMain = 4;
+  protected readonly moreOpen = signal(false);
+  protected readonly extraNav = computed(() => this.nav().slice(this.mobileMain));
+  /** La pantalla actual está dentro de "Más": se marca el botón. */
+  protected readonly extraActive = computed(() => this.extraNav().some((i) => i.path === '/' + this.section()));
+
+  /** Celular: el menú de abajo se desliza de costado. */
+  private readonly navItems = viewChild<ElementRef<HTMLElement>>('navItems');
+
+  /** Lleva a la vista la opción de la pantalla actual (si quedó escondida a un costado). */
+  private revealActiveNav(): void {
+    const el = this.navItems()?.nativeElement;
+    const active = el?.querySelector<HTMLElement>('.item.active');
+    if (!el || !active || el.scrollWidth <= el.clientWidth) return;
+    const left = active.offsetLeft - (el.clientWidth - active.offsetWidth) / 2;
+    el.scrollTo({ left: Math.max(0, left), behavior: 'smooth' });
+  }
   protected readonly branchMenuOpen = signal(false);
   protected readonly loadError = signal(false);
   protected readonly passwordForm = signal<{ current: string; next: string; repeat: string } | null>(null);
@@ -380,9 +434,13 @@ export class Shell {
       this.tours.end();
       this.menuOpen.set(false);
       this.branchMenuOpen.set(false);
+      this.moreOpen.set(false);
       this.section.set(this.sectionOf(e.urlAfterRedirects));
       this.startTour(false);
+      // Después de que routerLinkActive marque la opción.
+      setTimeout(() => this.revealActiveNav());
     });
+    afterNextRender(() => this.revealActiveNav());
     // Al volver a la pestaña: trae solo los productos que cambiaron (stock vendido por otras cajas, precios).
     const onVisible = () => document.visibilityState === 'visible' && this.catalog.syncIfStale();
     document.addEventListener('visibilitychange', onVisible);

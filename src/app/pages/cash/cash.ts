@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signa
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { CashApi } from '../../core/api';
-import { CashMovementType, CashSession, CashSummary, OpenCashSession } from '../../core/models';
+import { CashMovementType, CashSession, CashSummary, OpenCashSession, PaymentKind } from '../../core/models';
 import { MoneyPipe, parseAmount, round2 } from '../../core/money';
 import { AuthService } from '../../core/auth.service';
 import { CashStore, CatalogStore } from '../../core/stores';
@@ -21,6 +21,9 @@ const MOVEMENT: Record<CashMovementType, { label: string; title: string; icon: I
   EXPENSE: { label: 'Gasto', title: 'Gasto o pago', icon: 'receipt', hint: 'Ej.: pago al proveedor de bebidas' },
   WITHDRAWAL: { label: 'Retiro', title: 'Retiro de dinero', icon: 'up', hint: 'Ej.: retiro del dueño' },
 };
+
+/** Ícono de cada tipo de medio de pago (los mismos que en Cobrar). */
+const KIND_ICON: Record<PaymentKind, IconName> = { CASH: 'cash', DEBIT: 'card', CREDIT: 'card', TRANSFER: 'transfer', QR: 'qr', ACCOUNT: 'book' };
 
 /** Caja a cerrar: la propia (id null) o la de otro usuario (dueño o administrador). */
 interface CloseTarget {
@@ -55,9 +58,14 @@ export class Cash {
   private readonly toast = inject(ToastService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
-  private readonly auth = inject(AuthService);
+  protected readonly auth = inject(AuthService);
 
   protected readonly MOVEMENT = MOVEMENT;
+  protected readonly kindIcon = KIND_ICON;
+  /** Parte de cada medio en las ventas del turno (para la barrita). */
+  protected share(total: number, all: number): number {
+    return all > 0 ? Math.max(2, Math.round((total / all) * 100)) : 0;
+  }
   protected readonly movementTypes: CashMovementType[] = ['INCOME', 'EXPENSE', 'WITHDRAWAL'];
 
   protected readonly isAdmin = this.auth.isAdmin;

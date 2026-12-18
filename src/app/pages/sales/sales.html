@@ -1,83 +1,87 @@
 <div class="page">
-  <div class="page-head">
-    <h1>Ventas</h1>
+  <header class="screen-head">
+    <div class="screen-title">
+      <h1>Ventas</h1>
+      <span class="screen-sub">{{ rangeLabel() }} · {{ summary().count }} venta{{ summary().count === 1 ? '' : 's' }}</span>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <label class="searchbox">
+      <app-icon name="search" [size]="20" />
+      <input type="search" placeholder="Buscá por N° de venta, cliente o producto" aria-label="Buscar ventas" [ngModel]="search()" (ngModelChange)="setSearch($event)" autocomplete="off" />
+    </label>
+    <div class="pills" role="group" aria-label="Período">
+      <button type="button" class="pill" [class.on]="range() === 'today'" (click)="quick('today')">Hoy</button>
+      <button type="button" class="pill" [class.on]="range() === 'yesterday'" (click)="quick('yesterday')">Ayer</button>
+      <button type="button" class="pill" [class.on]="range() === 'week'" (click)="quick('week')">7 días</button>
+    </div>
+    <div class="dates" [class.on]="!range()">
+      <input id="from" type="date" aria-label="Desde" [ngModel]="from()" (ngModelChange)="setFrom($event)" />
+      <span>a</span>
+      <input id="to" type="date" aria-label="Hasta" [ngModel]="to()" (ngModelChange)="setTo($event)" />
+    </div>
   </div>
 
-  <div class="card card-pad filters">
-    <div class="field">
-      <label for="from">Desde</label>
-      <input id="from" type="date" class="input" [ngModel]="from()" (ngModelChange)="setFrom($event)" />
+  <section class="kpis">
+    <div class="kpi-main">
+      <span>Total vendido</span>
+      <strong class="num">{{ summary().amount | money }}</strong>
     </div>
-    <div class="field">
-      <label for="to">Hasta</label>
-      <input id="to" type="date" class="input" [ngModel]="to()" (ngModelChange)="setTo($event)" />
+    <div class="kpi">
+      <span>Ventas</span>
+      <strong class="num">{{ summary().count }}</strong>
     </div>
-    <div class="quick">
-      <button type="button" class="btn btn-sm" (click)="quick('today')">Hoy</button>
-      <button type="button" class="btn btn-sm" (click)="quick('yesterday')">Ayer</button>
-      <button type="button" class="btn btn-sm" (click)="quick('week')">7 días</button>
-    </div>
-    <div class="field grow">
-      <label for="q">Buscar</label>
-      <input id="q" type="search" class="input" placeholder="N° de venta, cliente o producto" [ngModel]="search()" (ngModelChange)="setSearch($event)" autocomplete="off" />
-    </div>
-  </div>
-
-  <div class="stats">
-    <div class="card stat">
-      <div class="stat-label">Ventas</div>
-      <div class="stat-value">{{ summary().count }}</div>
-    </div>
-    <div class="card stat">
-      <div class="stat-label">Total vendido</div>
-      <div class="stat-value">{{ summary().amount | money }}</div>
-    </div>
-    <div class="card stat">
-      <div class="stat-label">Ticket promedio</div>
-      <div class="stat-value">{{ (summary().count ? summary().amount / summary().count : 0) | money }}</div>
+    <div class="kpi accent">
+      <span>Ticket promedio</span>
+      <strong class="num">{{ (summary().count ? summary().amount / summary().count : 0) | money }}</strong>
     </div>
     @if (summary().voided) {
-      <div class="card stat">
-        <div class="stat-label">Anuladas</div>
-        <div class="stat-value danger-text">{{ summary().voided }}</div>
+      <div class="kpi danger">
+        <span>Anuladas</span>
+        <strong class="num danger-text">{{ summary().voided }}</strong>
       </div>
     }
-  </div>
+  </section>
 
-  <div class="card">
+  <section class="panel">
     <div class="table-wrap">
       <table class="table">
         <thead>
           <tr>
-            <th>#</th>
-            <th>Fecha</th>
+            <th>Venta</th>
             <th>Productos</th>
             <th>Pago</th>
             <th>Cliente</th>
             <th class="right">Total</th>
-            <th></th>
           </tr>
         </thead>
         <tbody>
           @for (s of rows(); track s.id) {
             <tr class="clickable" [class.voided]="s.status === 'VOIDED'" (click)="selected.set(s)">
-              <td class="num"><strong>{{ s.number }}</strong></td>
-              <td class="nowrap">{{ s.createdAt | date: 'dd/MM HH:mm' }}</td>
+              <td class="nowrap">
+                <div class="sale-id">
+                  <strong class="num">#{{ s.number }}</strong>
+                  <span class="muted small">{{ s.createdAt | date: (range() === 'today' || range() === 'yesterday' ? 'HH:mm' : 'dd/MM HH:mm') }}</span>
+                </div>
+              </td>
               <td class="items">{{ itemsSummary(s) }}</td>
-              <td>{{ methods(s) }}</td>
+              <td class="nowrap">{{ methods(s) }}</td>
               <td>{{ s.customerName ?? '—' }}</td>
-              <td class="right num"><strong>{{ s.total | money }}</strong></td>
-              <td class="right">
+              <td class="right nowrap">
                 @if (s.status === 'VOIDED') {
                   <span class="chip chip-danger">Anulada</span>
                 }
+                <strong class="num total">{{ s.total | money }}</strong>
               </td>
             </tr>
           } @empty {
             <tr>
-              <td colspan="7" class="empty">
-                <div class="empty-icon">🧾</div>
-                {{ loading() ? 'Cargando…' : 'No hay ventas para este filtro.' }}
+              <td colspan="5">
+                <div class="state-empty">
+                  <app-icon name="receipt" [size]="38" [stroke]="1.5" />
+                  {{ loading() ? 'Cargando…' : 'No hay ventas para este filtro.' }}
+                </div>
               </td>
             </tr>
           }
@@ -87,17 +91,21 @@
     @if (pages() > 1) {
       <div class="pager">
         <span class="muted small">{{ total() }} ventas</span>
-        <button type="button" class="btn btn-sm" (click)="goTo(page() - 1)" [disabled]="page() <= 1">Anterior</button>
+        <button type="button" class="pill" (click)="goTo(page() - 1)" [disabled]="page() <= 1"><app-icon name="chevron" [size]="16" style="transform: rotate(180deg)" /> Anterior</button>
         <span class="small">Página {{ page() }} de {{ pages() }}</span>
-        <button type="button" class="btn btn-sm" (click)="goTo(page() + 1)" [disabled]="page() >= pages()">Siguiente</button>
+        <button type="button" class="pill" (click)="goTo(page() + 1)" [disabled]="page() >= pages()">Siguiente <app-icon name="chevron" [size]="16" /></button>
       </div>
     }
-  </div>
+  </section>
 </div>
 
 @if (selected(); as s) {
   <app-modal [title]="'Venta #' + s.number" [width]="560" (closed)="selected.set(null)">
     <div class="stack">
+      <div class="d-total">
+        <span>Total</span>
+        <strong class="num" [class.struck]="s.status === 'VOIDED'">{{ s.total | money }}</strong>
+      </div>
       <div class="meta">
         <span>{{ s.createdAt | date: 'dd/MM/yyyy HH:mm' }}</span>
         <span>· Atendió {{ s.userName }}</span>
@@ -159,7 +167,7 @@
       }
       <span class="grow"></span>
       <button type="button" class="btn" (click)="print(s)"><app-icon name="printer" [size]="18" /> Reimprimir ticket</button>
-      <button type="button" class="btn btn-primary" (click)="selected.set(null)">Cerrar</button>
+      <button type="button" class="btn-dark" (click)="selected.set(null)">Cerrar</button>
     </div>
   </app-modal>
 }

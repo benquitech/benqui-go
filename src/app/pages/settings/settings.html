@@ -1,10 +1,13 @@
-<div class="page">
-  <div class="page-head">
-    <h1>Ajustes</h1>
-  </div>
+<div class="page soft-form">
+  <header class="screen-head">
+    <div class="screen-title">
+      <h1>Ajustes</h1>
+      <span class="screen-sub">Configuración de {{ auth.business()?.name }}</span>
+    </div>
+  </header>
 
   <form class="stack" (ngSubmit)="saveSettings()">
-    <section class="card card-pad stack">
+    <section class="panel panel-pad stack">
       <div class="section-head">
         <h2>Tu negocio</h2>
         <p class="muted small">Estos datos salen en el ticket.</p>
@@ -33,7 +36,7 @@
       </div>
     </section>
 
-    <section class="card card-pad stack">
+    <section class="panel panel-pad stack">
       <div class="section-head">
         <h2>Ticket y ventas</h2>
       </div>
@@ -54,87 +57,80 @@
           </div>
         </div>
       </div>
-      <label class="check">
-        <input type="checkbox" name="neg" [(ngModel)]="form.allowNegativeStock" />
-        <span>Permitir vender sin stock <span class="muted small">(recomendado: no frena una venta si el stock está mal cargado)</span></span>
-      </label>
-      <label class="check">
-        <input type="checkbox" name="cash" [(ngModel)]="form.requireCashSession" />
-        <span>Exigir caja abierta para vender <span class="muted small">(así el arqueo siempre cierra)</span></span>
-      </label>
+      <div class="opt-row">
+        <span class="grow">
+          <strong>Permitir vender sin stock</strong>
+          <span class="muted small block">Recomendado: no frena una venta si el stock está mal cargado.</span>
+        </span>
+        <button type="button" class="switch" role="switch" [attr.aria-checked]="form.allowNegativeStock" [class.on]="form.allowNegativeStock" (click)="form.allowNegativeStock = !form.allowNegativeStock" aria-label="Permitir vender sin stock"><span></span></button>
+      </div>
+      <div class="opt-row">
+        <span class="grow">
+          <strong>Exigir caja abierta para vender</strong>
+          <span class="muted small block">Así el arqueo siempre cierra.</span>
+        </span>
+        <button type="button" class="switch" role="switch" [attr.aria-checked]="form.requireCashSession" [class.on]="form.requireCashSession" (click)="form.requireCashSession = !form.requireCashSession" aria-label="Exigir caja abierta para vender"><span></span></button>
+      </div>
     </section>
 
     <div class="row end">
-      <button appWrite type="submit" class="btn btn-primary" [disabled]="saving()"><app-icon name="check" [size]="18" /> Guardar cambios</button>
+      <button appWrite type="submit" class="btn-cta" [disabled]="saving()"><app-icon name="check" [size]="18" /> Guardar cambios</button>
     </div>
   </form>
 
-  <section class="card">
-    <div class="card-pad section-head">
+  <section class="panel panel-pad">
+    <div class="section-head">
       <h2>Medios de pago</h2>
       <p class="muted small">Activá los que usás. El recargo se suma solo al cobrar (ej. crédito +10%).</p>
     </div>
-    <div class="table-wrap">
-      <table class="table">
-        <thead>
-          <tr>
-            <th>Medio</th>
-            <th class="right">Recargo</th>
-            <th class="right">Activo</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (m of catalog.paymentMethods(); track m.id) {
-            <tr [class.off]="!m.isActive">
-              <td>
-                <strong>{{ m.name }}</strong>
-                @if (m.kind === 'ACCOUNT') {
-                  <div class="small muted">Anota la venta en la cuenta del cliente</div>
-                }
-              </td>
-              <td class="right">
-                <div class="pct">
-                  <input appNumber class="input input-money" inputmode="decimal" [value]="m.surchargePercent" (change)="setSurcharge(m, $any($event.target).value)" [attr.aria-label]="'Recargo de ' + m.name" />
-                  <span>%</span>
-                </div>
-              </td>
-              <td class="right">
-                <button appWrite type="button" class="switch" role="switch" [attr.aria-checked]="m.isActive" [class.on]="m.isActive" (click)="toggleMethod(m)" [attr.aria-label]="(m.isActive ? 'Desactivar ' : 'Activar ') + m.name">
-                  <span></span>
-                </button>
-              </td>
-            </tr>
-          }
-        </tbody>
-      </table>
-    </div>
-  </section>
-
-  <section class="card">
-    <div class="card-pad row">
-      <div class="section-head grow">
-        <h2>Categorías</h2>
-        <p class="muted small">Son las pestañas de la pantalla de venta. El emoji y el color identifican a los productos sin foto.</p>
-      </div>
-      <button appWrite type="button" class="btn" (click)="newCategory()"><app-icon name="plus" [size]="18" /> Nueva</button>
-    </div>
-    <div class="cats">
-      @for (c of catalog.categories(); track c.id) {
-        <button appWrite type="button" class="cat" [style.--c]="c.color" [class.off]="!c.isActive" (click)="editCategory(c)">
-          <span class="cat-icon"><app-cat-icon [icon]="c.icon" [color]="c.color" [size]="20" /></span>
+    <div class="methods">
+      @for (m of catalog.paymentMethods(); track m.id) {
+        <div class="method" [class.off]="!m.isActive">
+          <span class="m-icon"><app-icon [name]="kindIcon[m.kind]" [size]="18" /></span>
           <span class="grow">
-            <strong>{{ c.name }}</strong>
-            <span class="small muted block">{{ productCount(c) }} producto{{ productCount(c) === 1 ? '' : 's' }}{{ c.isActive ? '' : ' · oculta' }}</span>
+            <strong>{{ m.name }}</strong>
+            @if (m.kind === 'ACCOUNT') {
+              <span class="small muted block">Anota la venta en la cuenta del cliente</span>
+            }
           </span>
-          <app-icon name="edit" [size]="16" class="muted" />
-        </button>
-      } @empty {
-        <div class="empty">Todavía no hay categorías.</div>
+          <label class="pct">
+            <span class="small muted">Recargo</span>
+            <input appNumber class="input input-money" inputmode="decimal" [value]="m.surchargePercent" (change)="setSurcharge(m, $any($event.target).value)" [attr.aria-label]="'Recargo de ' + m.name" />
+            <span>%</span>
+          </label>
+          <button appWrite type="button" class="switch" role="switch" [attr.aria-checked]="m.isActive" [class.on]="m.isActive" (click)="toggleMethod(m)" [attr.aria-label]="(m.isActive ? 'Desactivar ' : 'Activar ') + m.name">
+            <span></span>
+          </button>
+        </div>
       }
     </div>
   </section>
 
-  <section class="card card-pad stack">
+  <section class="panel panel-pad">
+    <div class="row cat-head">
+      <div class="section-head grow">
+        <h2>Categorías</h2>
+        <p class="muted small">Son las pestañas de la pantalla de venta. Tocá una para cambiarle el nombre o el ícono.</p>
+      </div>
+      <button appWrite type="button" class="pill" (click)="newCategory()"><app-icon name="plus" [size]="16" /> Nueva</button>
+    </div>
+    <div class="cats">
+      @for (c of catalog.categories(); track c.id) {
+        <button appWrite type="button" class="cat" [class.off]="!c.isActive" (click)="editCategory(c)">
+          <span class="cat-icon"><app-cat-icon [icon]="c.icon" [size]="20" /></span>
+          <span class="grow">
+            <strong>{{ c.name }}</strong>
+            <span class="small muted block">{{ productCount(c) }} producto{{ productCount(c) === 1 ? '' : 's' }}{{ c.isActive ? '' : ' · oculta' }}</span>
+          </span>
+          <app-icon name="chevron" [size]="16" class="muted" />
+        </button>
+      } @empty {
+        <div class="state-empty">Todavía no hay categorías.</div>
+      }
+    </div>
+  </section>
+
+  <section class="panel panel-pad stack">
     <div class="section-head">
       <h2>Acceso de empleados y zona</h2>
       <p class="muted small">Los empleados sin email entran con <strong>usuario&#64;{{ auth.business()?.code }}</strong>.</p>
@@ -159,7 +155,7 @@
       </div>
     </div>
     <div class="row end">
-      <button appWrite type="button" class="btn" (click)="saveAccess()"><app-icon name="check" [size]="18" /> Guardar</button>
+      <button appWrite type="button" class="btn-dark" (click)="saveAccess()"><app-icon name="check" [size]="18" /> Guardar</button>
     </div>
   </section>
 </div>
@@ -167,9 +163,12 @@
 @if (editingCat(); as e) {
   <app-modal [title]="e.id ? 'Editar categoría' : 'Nueva categoría'" [width]="500" (closed)="editingCat.set(null)">
     <form id="cat-form" class="stack" (ngSubmit)="saveCategory()">
-      <div class="preview" [style.--c]="catForm.color">
-        <span class="cat-icon big"><app-cat-icon [icon]="catForm.icon" [color]="catForm.color" [size]="30" /></span>
-        <strong>{{ catForm.name || 'Nombre de la categoría' }}</strong>
+      <div class="preview">
+        <span class="cat-icon big"><app-cat-icon [icon]="catForm.icon" [size]="28" /></span>
+        <span class="grow">
+          <span class="small muted block">Así se ve en Vender</span>
+          <strong>{{ catForm.name || 'Nombre de la categoría' }}</strong>
+        </span>
       </div>
       <div class="field">
         <label for="cat-name">Nombre *</label>
@@ -183,19 +182,10 @@
           }
         </div>
       </div>
-      <div class="field">
-        <span class="label">Color</span>
-        <div class="colors">
-          @for (col of colors; track col) {
-            <button type="button" class="swatch" [style.background]="col" [class.active]="catForm.color === col" (click)="catForm.color = col" [attr.aria-label]="'Color ' + col"></button>
-          }
-          <input type="color" name="color" class="color-input" [(ngModel)]="catForm.color" aria-label="Otro color" />
-        </div>
+      <div class="opt-row">
+        <span class="grow"><strong>Mostrar en la pantalla de venta</strong></span>
+        <button type="button" class="switch" role="switch" [attr.aria-checked]="catForm.isActive" [class.on]="catForm.isActive" (click)="catForm.isActive = !catForm.isActive" aria-label="Mostrar en la pantalla de venta"><span></span></button>
       </div>
-      <label class="check">
-        <input type="checkbox" name="active" [(ngModel)]="catForm.isActive" />
-        <span>Mostrar en la pantalla de venta</span>
-      </label>
     </form>
     <div modal-footer>
       @if (e.id) {

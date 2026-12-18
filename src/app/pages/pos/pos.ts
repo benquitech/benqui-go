@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
 import { CashApi, SalesApi } from '../../core/api';
@@ -47,6 +47,10 @@ export class Pos {
   protected readonly auth = inject(AuthService);
 
   private readonly searchInput = viewChild<ElementRef<HTMLInputElement>>('search');
+  /** Pestañas de categorías: sin barra de desplazamiento, con flechas cuando no entran. */
+  private readonly tabsEl = viewChild<ElementRef<HTMLElement>>('tabs');
+  protected readonly tabsLeft = signal(false);
+  protected readonly tabsRight = signal(false);
   protected readonly lineTotal = lineTotal;
   protected readonly FAVORITES = FAVORITES;
   protected readonly ALL = ALL;
@@ -76,6 +80,13 @@ export class Pos {
   protected readonly cashBlocked = computed(() => this.expired() || !!this.cashElsewhere() || this.cashRequired());
   protected readonly modalOpen = computed(() => !!this.variable() || this.paying() || !!this.lastSale() || this.discountOpen() || this.editQty() != null);
 
+  /** Cuánto de cada producto ya está en la venta: se muestra en su tarjeta. */
+  protected readonly inCart = computed(() => {
+    const m = new Map<string, number>();
+    for (const l of this.cart.lines()) if (l.productId) m.set(l.productId, (m.get(l.productId) ?? 0) + l.quantity);
+    return m;
+  });
+
   protected readonly visible = computed(() => {
     const q = this.query().trim();
     if (q) return this.catalog.search(q.replace(/^\d+\s*\*\s*/, ''));
@@ -90,6 +101,39 @@ export class Pos {
     // Los clientes se traen una vez al entrar: el modal de fiado los reusa sin volver a pedirlos.
     this.customers.refresh();
     afterNextRender(() => this.focusSearch());
+    // Las pestañas se recrean al buscar y volver: se observa cada vez su tamaño para mostrar u ocultar las flechas.
+    const observer = new ResizeObserver(() => this.updateTabArrows());
+    effect(() => {
+      observer.disconnect();
+      const el = this.tabsEl()?.nativeElement;
+      this.catalog.activeCategories();
+      if (!el) return;
+      observer.observe(el);
+      queueMicrotask(() => this.updateTabArrows());
+    });
+    inject(DestroyRef).onDestroy(() => observer.disconnect());
+  }
+
+  // ---------- Pestañas de categorías ----------
+
+  protected updateTabArrows(): void {
+    const el = this.tabsEl()?.nativeElement;
+    if (!el) return;
+    this.tabsLeft.set(el.scrollLeft > 2);
+    this.tabsRight.set(el.scrollLeft + el.clientWidth < el.scrollWidth - 2);
+  }
+
+  protected scrollTabs(dir: 1 | -1): void {
+    const el = this.tabsEl()?.nativeElement;
+    el?.scrollBy({ left: dir * el.clientWidth * 0.7, behavior: 'smooth' });
+  }
+
+  /** Rueda del mouse (vertical) sobre las pestañas: las desplaza de costado. */
+  protected onTabsWheel(e: WheelEvent): void {
+    const el = this.tabsEl()?.nativeElement;
+    if (!el || el.scrollWidth <= el.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+    e.preventDefault();
+    el.scrollLeft += e.deltaY;
   }
 
   // ---------- Buscador / lector ----------
@@ -173,6 +217,15 @@ export class Pos {
   }
 
   // ---------- Carrito ----------
+
+  /** Botón − de la tarjeta: uno menos de la última línea de ese producto (por kilo, la quita). */
+  protected decrease(p: Product): void {
+    const l = [...this.cart.lines()].reverse().find((x) => x.productId === p.id);
+    if (!l) return;
+    if (l.saleUnit === 'KG') this.cart.remove(l.key);
+    else this.cart.setQty(l.key, l.quantity - 1);
+    this.focusSearch();
+  }
 
   protected step(key: number, delta: number): void {
     const l = this.cart.lines().find((x) => x.key === key);

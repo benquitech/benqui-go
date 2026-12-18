@@ -1,81 +1,84 @@
 <div class="page">
-  <div class="page-head">
-    <h1>Fiado</h1>
-    <button appWrite type="button" class="btn btn-primary" data-tour="customers-new" (click)="openNew()"><app-icon name="plus" [size]="18" /> Nuevo cliente</button>
+  <header class="screen-head">
+    <div class="screen-title">
+      <h1>Fiado</h1>
+      <span class="screen-sub">{{ all().length }} cliente{{ all().length === 1 ? '' : 's' }} · {{ debtors() }} con deuda</span>
+    </div>
+    <button appWrite type="button" class="btn-cta" data-tour="customers-new" (click)="openNew()"><app-icon name="plus" [size]="18" [stroke]="2.4" /> Nuevo cliente</button>
+  </header>
+
+  <section class="kpis">
+    <div class="kpi-main" data-tour="debt-total">
+      <span>Te deben en total</span>
+      <strong class="num" [class.warn-text]="totalDebt() > 0">{{ totalDebt() | money }}</strong>
+    </div>
+    <div class="kpi warn">
+      <span>Clientes con deuda</span>
+      <strong class="num">{{ debtors() }}</strong>
+    </div>
+    <div class="kpi">
+      <span>Clientes</span>
+      <strong class="num">{{ all().length }}</strong>
+    </div>
+  </section>
+
+  <div class="toolbar">
+    <label class="searchbox">
+      <app-icon name="search" [size]="20" />
+      <input type="search" placeholder="Buscá por nombre, teléfono o DNI" [ngModel]="query()" (ngModelChange)="query.set($event)" aria-label="Buscar cliente" />
+    </label>
+    <div class="pills" role="group" aria-label="Ordenar">
+      <button type="button" class="pill" [class.on]="sortBy() === 'debt'" (click)="sortBy.set('debt')">Más deuda</button>
+      <button type="button" class="pill" [class.on]="sortBy() === 'name'" (click)="sortBy.set('name')">A-Z</button>
+    </div>
   </div>
 
-  <div class="stats">
-    <div class="card stat" data-tour="debt-total">
-      <div class="stat-label">Te deben en total</div>
-      <div class="stat-value" [class.warn]="totalDebt() > 0">{{ totalDebt() | money }}</div>
-    </div>
-    <div class="card stat">
-      <div class="stat-label">Clientes con deuda</div>
-      <div class="stat-value">{{ debtors() }}</div>
-    </div>
-    <div class="card stat">
-      <div class="stat-label">Clientes</div>
-      <div class="stat-value">{{ all().length }}</div>
-    </div>
-  </div>
-
-  <div class="card">
-    <div class="toolbar">
-      <div class="search-box grow">
-        <app-icon name="search" [size]="18" />
-        <input class="input" type="search" placeholder="Buscar por nombre, teléfono o DNI" [ngModel]="query()" (ngModelChange)="query.set($event)" aria-label="Buscar cliente" />
-      </div>
-      <div class="segmented" role="group" aria-label="Ordenar">
-        <button type="button" [class.active]="sortBy() === 'debt'" (click)="sortBy.set('debt')">Más deuda</button>
-        <button type="button" [class.active]="sortBy() === 'name'" (click)="sortBy.set('name')">A-Z</button>
-      </div>
-    </div>
+  <section class="panel">
     <div class="table-wrap" data-tour="customers-list">
       <table class="table">
         <thead>
           <tr>
             <th>Cliente</th>
             <th>Teléfono</th>
-            <th class="right">Debe</th>
             <th class="right">Límite</th>
-            <th></th>
+            <th class="right debt-col">Debe</th>
           </tr>
         </thead>
         <tbody>
           @for (c of visible(); track c.id) {
             <tr class="clickable" (click)="openDetail(c)">
               <td>
-                <strong>{{ c.name }}</strong>
-                @if (c.notes) {
-                  <div class="small muted">{{ c.notes }}</div>
-                }
+                <div class="who">
+                  <span class="avatar" [class.owes]="c.balance > 0.009">{{ initials(c.name) }}</span>
+                  <div class="who-info">
+                    <strong>{{ c.name }}</strong>
+                    @if (c.notes) {
+                      <span class="small muted">{{ c.notes }}</span>
+                    }
+                  </div>
+                </div>
               </td>
-              <td class="muted">{{ c.phone || '—' }}</td>
-              <td class="right">
+              <td class="muted nowrap">{{ c.phone || '—' }}</td>
+              <td class="right num muted nowrap">{{ c.creditLimit != null ? (c.creditLimit | money) : 'Sin límite' }}</td>
+              <td class="right debt-cell">
                 @switch (limitState(c)) {
                   @case ('over') {
-                    <span class="chip chip-danger num" title="Supera el límite">{{ c.balance | money }}</span>
+                    <span class="debt over num" title="Supera el límite">{{ c.balance | money }}</span>
                   }
                   @case ('debt') {
-                    <span class="chip chip-warn num">{{ c.balance | money }}</span>
+                    <span class="debt num">{{ c.balance | money }}</span>
                   }
                   @default {
-                    <span class="muted num">{{ c.balance < -0.009 ? (c.balance | money) + ' a favor' : 'Al día' }}</span>
+                    <span class="ok">{{ c.balance < -0.009 ? (c.balance | money) + ' a favor' : 'Al día' }}</span>
                   }
                 }
-              </td>
-              <td class="right num muted">{{ c.creditLimit != null ? (c.creditLimit | money) : 'Sin límite' }}</td>
-              <td class="right">
-                <button appWrite type="button" class="btn btn-ghost btn-icon btn-sm" (click)="$event.stopPropagation(); openEdit(c)" [attr.aria-label]="'Editar ' + c.name">
-                  <app-icon name="edit" [size]="16" />
-                </button>
               </td>
             </tr>
           } @empty {
             <tr>
-              <td colspan="5">
-                <div class="empty">
-                  <div class="empty-icon">📒</div>
+              <td colspan="4">
+                <div class="state-empty">
+                  <app-icon name="book" [size]="38" [stroke]="1.5" />
                   @if (query()) {
                     No encontramos clientes con “{{ query() }}”.
                   } @else {
@@ -88,12 +91,11 @@
         </tbody>
       </table>
     </div>
-  </div>
+  </section>
 </div>
 
-@if (editing(); as e) {
-  <app-modal [title]="e.id ? 'Editar cliente' : 'Nuevo cliente'" [width]="520" (closed)="editing.set(null)">
-    <form id="cust-form" class="stack" (ngSubmit)="save()">
+<!-- Campos del cliente: los usan el alta y la pestaña Datos de la ficha. -->
+<ng-template #custFields>
       <div class="field">
         <label for="c-name">Nombre *</label>
         <input id="c-name" name="name" class="input" [(ngModel)]="form.name" placeholder="Como lo conocés: “Marta del 3° B”" autofocus required />
@@ -122,22 +124,44 @@
         <label for="c-notes">Notas</label>
         <textarea id="c-notes" name="notes" class="input" rows="2" [(ngModel)]="form.notes" placeholder="Ej: paga los viernes"></textarea>
       </div>
+</ng-template>
+
+@if (editing(); as e) {
+  <app-modal title="Nuevo cliente" [width]="520" (closed)="editing.set(null)">
+    <form id="cust-form" class="stack" (ngSubmit)="save()">
+      <ng-container [ngTemplateOutlet]="custFields" />
     </form>
     <div modal-footer>
-      @if (e.id) {
-        <button appWrite type="button" class="btn btn-danger footer-left" (click)="removeEditing(e.id)">
-          <app-icon name="trash" [size]="16" /> Borrar
-        </button>
-      }
       <button type="button" class="btn" (click)="editing.set(null)">Cancelar</button>
-      <button appWrite type="submit" form="cust-form" class="btn btn-primary" [disabled]="saving()">Guardar</button>
+      <button appWrite type="submit" form="cust-form" class="btn btn-primary" [disabled]="saving()">Crear cliente</button>
     </div>
   </app-modal>
 }
 
+
 @if (detail(); as c) {
   <app-modal [title]="c.name" [width]="640" (closed)="detail.set(null)">
     <div class="stack">
+      <div class="segmented tabs" role="tablist" aria-label="Ficha del cliente">
+        <button type="button" role="tab" [class.active]="detailTab() === 'account'" [attr.aria-selected]="detailTab() === 'account'" (click)="setDetailTab('account')">
+          <app-icon name="book" [size]="16" /> Cuenta
+        </button>
+        <button type="button" role="tab" [class.active]="detailTab() === 'data'" [attr.aria-selected]="detailTab() === 'data'" (click)="setDetailTab('data')">
+          <app-icon name="user" [size]="16" /> Datos del cliente
+        </button>
+      </div>
+
+      @if (detailTab() === 'data') {
+        <form id="cust-data-form" class="stack" (ngSubmit)="save()">
+          <ng-container [ngTemplateOutlet]="custFields" />
+          <div class="row data-actions">
+            <button appWrite type="button" class="btn btn-danger del" (click)="remove(c)"><app-icon name="trash" [size]="16" /> Borrar cliente</button>
+            <span class="grow"></span>
+            <button type="button" class="btn cancel" (click)="setDetailTab('account')">Cancelar</button>
+            <button appWrite type="submit" class="btn btn-primary save" [disabled]="saving()">Guardar datos</button>
+          </div>
+        </form>
+      } @else {
       <div class="debt-box" [class.clear]="c.balance <= 0.009">
         <span>{{ c.balance > 0.009 ? 'Debe' : c.balance < -0.009 ? 'Tiene a favor' : 'Está al día' }}</span>
         <strong class="num">{{ (c.balance < 0 ? -c.balance : c.balance) | money }}</strong>
@@ -150,16 +174,14 @@
       </div>
 
       <div class="row wrap">
-        <button appWrite type="button" class="btn btn-success" (click)="startPayment()" [disabled]="paying()"><app-icon name="cash" [size]="18" /> Registrar pago</button>
+        <button appWrite type="button" class="btn-cta" (click)="startPayment()" [disabled]="paying()"><app-icon name="cash" [size]="18" /> Registrar pago</button>
         @if (c.balance > 0.009 && whatsappUrl(c); as wa) {
-          <a class="btn" [href]="wa" target="_blank" rel="noopener"><span aria-hidden="true">💬</span> Recordar por WhatsApp</a>
+          <a class="pill wa" [href]="wa" target="_blank" rel="noopener"><app-icon name="message" [size]="16" /> Recordar por WhatsApp</a>
         }
-        <span class="grow"></span>
-        <button appWrite type="button" class="btn btn-ghost" (click)="openEdit(c)"><app-icon name="edit" [size]="16" /> Editar</button>
       </div>
 
       @if (paying()) {
-        <form class="pay card card-pad stack" (ngSubmit)="registerPayment()">
+        <form class="pay stack" (ngSubmit)="registerPayment()">
           <div class="grid-2">
             <div class="field">
               <label for="p-amount">¿Cuánto paga?</label>
@@ -185,7 +207,7 @@
           </div>
           <div class="row end">
             <button type="button" class="btn" (click)="paying.set(false)">Cancelar</button>
-            <button appWrite type="submit" class="btn btn-success" [disabled]="saving()"><app-icon name="check" [size]="18" /> Confirmar pago</button>
+            <button appWrite type="submit" class="btn btn-primary" [disabled]="saving()"><app-icon name="check" [size]="18" /> Confirmar pago</button>
           </div>
         </form>
       }
@@ -224,6 +246,7 @@
           </tbody>
         </table>
       </div>
+      }
     </div>
   </app-modal>
 }

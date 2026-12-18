@@ -1,35 +1,55 @@
-.low-banner {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 12px 16px;
-  border-radius: var(--radius-lg);
-  border: 1px solid color-mix(in srgb, var(--warn) 30%, transparent);
-  background: var(--warn-soft);
-  color: var(--warn);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  &:hover {
-    border-color: var(--warn);
-  }
-}
-
-.filters {
+.actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px 18px;
-  .search {
-    flex: 1 1 280px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    color: var(--primary);
+  gap: 8px;
+  .pill {
+    text-decoration: none;
+  }
+  .pill:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+.warn-text {
+  color: var(--warn);
+  font-weight: 600;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+  .searchbox {
+    flex: 1 1 300px;
   }
   .cat {
-    width: auto;
-    min-width: 200px;
+    max-width: 240px;
+    padding-right: 10px;
+  }
+}
+.pill {
+  &.warn {
+    border-color: color-mix(in srgb, var(--warn) 45%, transparent);
+    color: var(--warn);
+  }
+  .count {
+    min-width: 22px;
+    height: 22px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: #f59e0b;
+    color: var(--navy-950);
+    font-size: 0.78rem;
+    font-weight: 800;
+    display: grid;
+    place-items: center;
+  }
+  &.sm {
+    height: 32px;
+    padding: 0 12px;
+    font-size: 0.85rem;
   }
 }
 
@@ -37,11 +57,15 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  min-width: 220px;
+  min-width: 240px;
+  app-product-thumb {
+    border-radius: 12px;
+  }
 }
 .prod-info {
   display: flex;
   flex-direction: column;
+  gap: 2px;
   min-width: 0;
 }
 .prod-name {
@@ -60,20 +84,56 @@
 .code {
   font-weight: 700;
   color: var(--text-2);
-  background: var(--surface-2);
-  border: 1px solid var(--line);
+  background: var(--bg);
   border-radius: 5px;
-  padding: 0 5px;
+  padding: 0 6px;
   margin-right: 4px;
 }
 .cat-chip {
-  --c: #94a3b8;
-  background: color-mix(in srgb, var(--c) 14%, white);
-  border-color: color-mix(in srgb, var(--c) 35%, white);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  color: var(--text-2);
+  font-size: 0.9rem;
+  app-cat-icon {
+    color: var(--muted);
+  }
 }
 .strong {
+  font-weight: 800;
+  font-size: 1.02rem;
+}
+.stock-low {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--warn-soft);
+  color: var(--warn);
   font-weight: 700;
 }
 tr.inactive td {
   opacity: 0.55;
+}
+
+.stock-box {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+@media (max-width: 720px) {
+  // Stock + botón fijo a la derecha: se ve sin desplazar la tabla.
+  th.stock-col,
+  td.stock-cell {
+    position: sticky;
+    right: 0;
+    z-index: 1;
+    background: var(--surface);
+    box-shadow: -10px 0 12px -12px rgba(15, 23, 42, 0.35);
+  }
+  // Solo el título: un estilo general de las tablas lo dejaba transparente.
+  .panel table.table th.stock-col {
+    background: var(--surface);
+  }
 }

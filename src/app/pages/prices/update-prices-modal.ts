@@ -42,7 +42,7 @@ export function priceDiff(own: number, ref: number): number {
     .opts { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; justify-content: space-between; }
     .opt { display: flex; flex-direction: column; gap: 4px; }
     .opt > span { font-size: 0.8rem; font-weight: 600; color: var(--text-2); }
-    .list { max-height: min(52dvh, 460px); overflow-y: auto; border: 1px solid var(--line); border-radius: var(--radius); }
+    .list { max-height: min(52dvh, 460px); overflow-y: auto; border: 1px solid var(--line); border-radius: 14px; }
     .row {
       display: grid; grid-template-columns: 24px 40px minmax(0, 1fr) 96px 96px 110px; align-items: center; gap: 10px;
       padding: 8px 12px; border-bottom: 1px solid var(--line); cursor: pointer;
@@ -50,12 +50,12 @@ export function priceDiff(own: number, ref: number): number {
     .row:last-child { border-bottom: 0; }
     .row:hover { background: var(--surface-2); }
     .row.off { opacity: 0.55; }
-    .head { cursor: default; background: var(--surface-2); font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); position: sticky; top: 0; z-index: 1; }
+    .head { cursor: default; background: var(--surface); font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); position: sticky; top: 0; z-index: 1; }
     .head:hover { background: var(--surface-2); }
     .name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .r { text-align: right; font-variant-numeric: tabular-nums; }
-    .new { font-weight: 750; color: var(--primary); }
-    input[type='checkbox'] { width: 18px; height: 18px; accent-color: var(--primary); }
+    .new { font-weight: 800; color: var(--text); }
+    input[type='checkbox'] { width: 18px; height: 18px; accent-color: #0891b2; }
     .warn-cost { color: var(--danger); font-size: 0.75rem; font-weight: 600; }
     .summary { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.88rem; color: var(--text-2); }
     @media (max-width: 640px) {
@@ -123,7 +123,7 @@ export function priceDiff(own: number, ref: number): number {
             </div>
           } @empty {
             <div class="empty">
-              <div class="empty-icon">✅</div>
+              <app-icon name="check" [size]="34" [stroke]="2" style="color: var(--success)" />
               No hay productos en esta lista.
             </div>
           }

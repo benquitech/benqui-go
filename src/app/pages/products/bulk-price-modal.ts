@@ -19,10 +19,11 @@ const STEP = { NONE: 0, TEN: 10, FIFTY: 50, HUNDRED: 100 } as const;
   imports: [WriteGuard, NumberField, FormsModule, Modal, MoneyPipe, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
-    .preview { border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+    .preview { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+    .preview th { background: var(--surface); }
     .arrow { color: var(--muted); }
-    .new { font-weight: 700; color: var(--primary); }
-    .count { padding: 10px 14px; border-radius: var(--radius); background: var(--warn-soft); color: var(--warn); font-weight: 600; }
+    .new { font-weight: 800; color: var(--text); }
+    .count { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-radius: 12px; background: var(--warn-soft); color: var(--warn); font-weight: 600; }
   `,
   template: `
     <app-modal title="Actualizar precios" [width]="560" (closed)="closed.emit()">
@@ -85,7 +86,7 @@ const STEP = { NONE: 0, TEN: 10, FIFTY: 50, HUNDRED: 100 } as const;
       </form>
       <div modal-footer>
         <button type="button" class="btn" (click)="closed.emit()">Cancelar</button>
-        <button appWrite type="submit" form="bulk-form" class="btn btn-primary" [disabled]="busy()">Aplicar</button>
+        <button appWrite type="submit" form="bulk-form" class="btn btn-primary" [disabled]="busy()">Aplicar a {{ targets().length }} producto{{ targets().length === 1 ? '' : 's' }}</button>
       </div>
     </app-modal>
   `,

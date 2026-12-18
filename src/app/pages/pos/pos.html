@@ -1,6 +1,23 @@
 <section class="catalog">
+  <header class="head">
+    <div class="head-title">
+      <h1>Vender</h1>
+      <span class="head-sub">
+        @if (auth.branches().length > 1) {
+          {{ auth.branch()?.name }} ·
+        }
+        @if (cash.current(); as c) {
+          Caja abierta desde las {{ c.session.openedAt | date: 'HH:mm' }}
+        } @else {
+          Caja cerrada
+        }
+      </span>
+    </div>
+    <span class="cash-pill" [class.open]="cash.isOpen()"><span class="dot"></span>{{ cash.isOpen() ? 'Caja abierta' : 'Caja cerrada' }}</span>
+  </header>
+
   <div class="searchbar" data-tour="search">
-    <app-icon name="barcode" [size]="22" class="lead" />
+    <app-icon name="search" [size]="22" class="lead" />
     <input
       #search
       class="search"
@@ -19,16 +36,24 @@
   </div>
 
   @if (!query()) {
-    <div class="tabs" role="tablist" aria-label="Categorías">
-      <button type="button" role="tab" class="tab" [class.active]="tab() === FAVORITES" (click)="tab.set(FAVORITES)" style="--c: #f59e0b">
-        <app-icon name="star" [size]="17" style="color: #f59e0b" /> Favoritos
+    <div class="tabs-wrap" [class.fade-left]="tabsLeft()" [class.fade-right]="tabsRight()">
+    @if (tabsLeft()) {
+      <button type="button" class="tabs-arrow left" (click)="scrollTabs(-1)" aria-label="Ver categorías anteriores" tabindex="-1"><app-icon name="chevron" [size]="18" style="transform: rotate(180deg)" /></button>
+    }
+    <div #tabs class="tabs" role="tablist" aria-label="Categorías" (scroll)="updateTabArrows()" (wheel)="onTabsWheel($event)">
+      <button type="button" role="tab" class="tab" [class.active]="tab() === FAVORITES" [attr.aria-selected]="tab() === FAVORITES" (click)="tab.set(FAVORITES)">
+        <app-icon name="star" [size]="16" /> Favoritos
       </button>
       @for (c of catalog.activeCategories(); track c.id) {
-        <button type="button" role="tab" class="tab" [class.active]="tab() === c.id" (click)="tab.set(c.id)" [style.--c]="c.color">
-          <app-cat-icon [icon]="c.icon" [color]="c.color" [size]="18" /> {{ c.name }}
+        <button type="button" role="tab" class="tab" [class.active]="tab() === c.id" [attr.aria-selected]="tab() === c.id" (click)="tab.set(c.id)">
+          <app-cat-icon [icon]="c.icon" [size]="17" /> {{ c.name }}
         </button>
       }
-      <button type="button" role="tab" class="tab" [class.active]="tab() === ALL" (click)="tab.set(ALL)" style="--c: #64748b">Todos</button>
+      <button type="button" role="tab" class="tab" [class.active]="tab() === ALL" [attr.aria-selected]="tab() === ALL" (click)="tab.set(ALL)">Todos</button>
+    </div>
+    @if (tabsRight()) {
+      <button type="button" class="tabs-arrow right" (click)="scrollTabs(1)" aria-label="Ver más categorías" tabindex="-1"><app-icon name="chevron" [size]="18" /></button>
+    }
     </div>
   } @else {
     <div class="results-head">
@@ -39,26 +64,37 @@
 
   <div class="grid" data-tour="grid">
     @for (p of visible(); track p.id) {
-      <button type="button" class="tile" (click)="pick(p)" [style.--c]="catalog.category(p.categoryId)?.color ?? '#94a3b8'">
-        <app-product-thumb [product]="p" [category]="catalog.category(p.categoryId)" [size]="64" />
-        <span class="name">{{ p.name }}</span>
+      <div class="tile-wrap">
+      <button type="button" class="tile" (click)="pick(p)" [attr.aria-label]="'Agregar ' + p.name">
+        <app-product-thumb class="photo" [product]="p" [size]="120" />
         <span class="price num">
           @if (p.salePrice > 0) {
-            {{ p.salePrice | money }}{{ p.saleUnit === 'KG' ? ' /kg' : '' }}
+            {{ p.salePrice | money }}@if (p.saleUnit === 'KG') {<small> /kg</small>}
           } @else {
             Precio libre
           }
         </span>
+        <span class="name">{{ p.name }}</span>
         @if (p.trackStock && p.minStock != null && p.stock <= p.minStock) {
-          <span class="low" title="Stock bajo">{{ p.stock | qty: p.saleUnit }}</span>
+          <span class="low">{{ p.stock <= 0 ? 'Sin stock' : 'Quedan ' + (p.stock | qty: p.saleUnit) }}</span>
         }
         @if (p.code) {
           <span class="code">{{ p.code }}</span>
         }
       </button>
+      <!-- Fuera del botón de la tarjeta (no se anidan botones). Tocar el número suma uno, como la tarjeta. -->
+      @if (inCart().get(p.id); as q) {
+        <div class="cart-ctl">
+          <button type="button" class="minus" (click)="decrease(p)" [attr.aria-label]="(p.saleUnit === 'KG' ? 'Quitar ' : 'Uno menos de ') + p.name" [title]="p.saleUnit === 'KG' ? 'Quitar de la venta' : 'Uno menos'">
+            <app-icon [name]="p.saleUnit === 'KG' ? 'x' : 'minus'" [size]="15" [stroke]="2.6" />
+          </button>
+          <span class="count num" [attr.aria-label]="'En la venta: ' + q">{{ q | qty: p.saleUnit }}</span>
+        </div>
+      }
+      </div>
     } @empty {
       <div class="empty">
-        <div class="empty-icon">🔎</div>
+        <app-icon name="search" [size]="40" [stroke]="1.5" />
         @if (query()) {
           No hay productos que coincidan. Podés agregarlo como <strong>Varios</strong> (F3).
         } @else {
@@ -69,35 +105,33 @@
   </div>
 </section>
 
-<aside class="ticket" aria-label="Venta en curso">
+<aside class="ticket" aria-label="Venta en curso" [class.idle]="cart.isEmpty() && !cashBlocked()">
   <header class="ticket-head">
     <div>
-      <h2>Venta</h2>
-      <span class="muted small">#{{ catalog.settings()?.nextSaleNumber }} · {{ cart.count() | qty }} ítem{{ cart.count() === 1 ? '' : 's' }}</span>
+      <h2>Venta actual</h2>
+      <span class="muted small">Venta #{{ catalog.settings()?.nextSaleNumber }}</span>
     </div>
-    <button type="button" class="btn btn-ghost btn-sm" (click)="cancelSale()" [disabled]="cart.isEmpty()" title="Cancelar venta (F8)">
-      <app-icon name="trash" [size]="16" /> Cancelar
-    </button>
+    <button type="button" class="clear" (click)="cancelSale()" [disabled]="cart.isEmpty()" title="Vaciar la venta (F8)">Vaciar</button>
   </header>
 
   <div class="lines" data-tour="cart">
     @for (l of cart.lines(); track l.key) {
       <div class="line" [class.last]="cart.lastKey() === l.key">
-        <div class="line-info">
-          <span class="line-name">{{ l.name }}</span>
-          <span class="muted small num">{{ l.unitPrice | money }}{{ l.saleUnit === 'KG' ? ' /kg' : '' }}</span>
-        </div>
         <div class="qty">
           @if (l.saleUnit === 'UNIT') {
-            <button type="button" class="qbtn" (click)="step(l.key, -1)" aria-label="Uno menos"><app-icon name="minus" [size]="16" /></button>
+            <button type="button" class="qbtn" (click)="step(l.key, -1)" aria-label="Uno menos"><app-icon name="minus" [size]="15" /></button>
           }
           <button type="button" class="qval num" (click)="openQty(l.key)" title="Cambiar cantidad">{{ l.quantity | qty: l.saleUnit }}</button>
           @if (l.saleUnit === 'UNIT') {
-            <button type="button" class="qbtn" (click)="step(l.key, 1)" aria-label="Uno más"><app-icon name="plus" [size]="16" /></button>
+            <button type="button" class="qbtn" (click)="step(l.key, 1)" aria-label="Uno más"><app-icon name="plus" [size]="15" /></button>
           }
         </div>
+        <div class="line-info">
+          <span class="line-name">{{ l.name }}</span>
+          <span class="muted small num">{{ l.unitPrice | money }}{{ l.saleUnit === 'KG' ? ' /kg' : ' c/u' }}</span>
+        </div>
         <span class="line-total num">{{ lineTotal(l) | money }}</span>
-        <button type="button" class="remove" (click)="cart.remove(l.key)" [attr.aria-label]="'Quitar ' + l.name"><app-icon name="x" [size]="16" /></button>
+        <button type="button" class="remove" (click)="cart.remove(l.key)" [attr.aria-label]="'Quitar ' + l.name" title="Quitar"><app-icon name="x" [size]="15" /></button>
       </div>
     } @empty {
       <div class="cart-empty">
@@ -110,21 +144,24 @@
 
   <footer class="totals">
     <div class="trow muted">
-      <span>Subtotal</span><span class="num">{{ cart.subtotal() | money }}</span>
-    </div>
-    <div class="trow">
+      <span>{{ cart.count() | qty }} producto{{ cart.count() === 1 ? '' : 's' }}</span>
       <button type="button" class="link" (click)="openDiscount()" [disabled]="cart.isEmpty()">
-        <app-icon name="percent" [size]="14" /> {{ cart.discount() ? 'Descuento' : 'Agregar descuento' }}
+        {{ cart.discount() ? 'Cambiar descuento' : '+ Descuento' }}
       </button>
-      @if (cart.discount()) {
-        <span class="num success-text">−{{ cart.discount() | money }}</span>
-      }
     </div>
+    @if (cart.discount()) {
+      <div class="trow muted">
+        <span>Subtotal</span><span class="num">{{ cart.subtotal() | money }}</span>
+      </div>
+      <div class="trow">
+        <span class="muted">Descuento</span><span class="num success-text">−{{ cart.discount() | money }}</span>
+      </div>
+    }
     <div class="trow grand">
       <span>Total</span><span class="num">{{ cart.total() | money }}</span>
     </div>
-    <button type="button" class="btn btn-success charge" data-tour="charge" (click)="checkout()" [disabled]="cart.isEmpty() || cashBlocked()">
-      <app-icon name="cash" [size]="24" /> Cobrar <kbd>F2</kbd>
+    <button type="button" class="charge" data-tour="charge" (click)="checkout()" [disabled]="cart.isEmpty() || cashBlocked()">
+      Cobrar <kbd>F2</kbd>
     </button>
   </footer>
 
@@ -207,7 +244,7 @@
 @if (lastSale(); as s) {
   <app-modal title="¡Venta registrada!" [width]="420" (closed)="newSale()">
     <div class="done">
-      <div class="done-check"><app-icon name="check" [size]="40" [stroke]="3" /></div>
+      <div class="done-check"><app-icon name="check" [size]="38" [stroke]="3" /></div>
       <span class="muted">Venta #{{ s.number }}{{ s.customerName ? ' · Fiado a ' + s.customerName : '' }}</span>
       <strong class="num done-total">{{ s.total | money }}</strong>
       @for (p of s.payments; track p.id) {

@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CustomersApi } from '../../core/api';
@@ -26,10 +26,11 @@ interface FormModel {
 
 @Component({
   selector: 'app-customers',
-  imports: [PhoneField, WriteGuard, NumberField, FormsModule, DatePipe, Icon, Modal, MoneyPipe],
+  imports: [NgTemplateOutlet, PhoneField, WriteGuard, NumberField, FormsModule, DatePipe, Icon, Modal, MoneyPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './customers.scss',
   templateUrl: './customers.html',
+  host: { class: 'screen' },
 })
 export class Customers {
   private readonly api = inject(CustomersApi);
@@ -44,6 +45,10 @@ export class Customers {
   protected readonly sortBy = signal<'debt' | 'name'>('debt');
 
   protected readonly totalDebt = computed(() => round2(this.all().reduce((t, c) => t + Math.max(0, c.balance), 0)));
+  protected initials(name: string): string {
+    const w = name.trim().split(/\s+/).filter(Boolean);
+    return ((w[0]?.[0] ?? '') + (w[1]?.[0] ?? '')).toUpperCase() || '?';
+  }
   protected readonly debtors = computed(() => this.all().filter((c) => c.balance > 0.009).length);
 
   protected readonly visible = computed(() => {
@@ -90,7 +95,10 @@ export class Customers {
     this.editing.set({ id: null });
   }
 
-  protected openEdit(c: Customer): void {
+  /** Ficha del cliente: Cuenta (deuda, pagos, movimientos) o Datos (editar nombre, teléfono, límite…). */
+  protected readonly detailTab = signal<'account' | 'data'>('account');
+
+  private fillForm(c: Customer): void {
     this.form = {
       name: c.name,
       phone: c.phone ?? '',
@@ -99,11 +107,20 @@ export class Customers {
       creditLimit: c.creditLimit != null ? String(c.creditLimit) : '',
       notes: c.notes ?? '',
     };
-    this.editing.set({ id: c.id });
   }
 
+  protected setDetailTab(t: 'account' | 'data'): void {
+    const c = this.detail();
+    // Al entrar a Datos, el formulario arranca con lo guardado (descarta cambios sin guardar).
+    if (t === 'data' && c) this.fillForm(c);
+    this.paying.set(false);
+    this.detailTab.set(t);
+  }
+
+  /** Guarda el alta (ventana "Nuevo cliente") o los datos de la ficha (pestaña Datos). */
   protected save(): void {
-    const e = this.editing();
+    const d = this.detail();
+    const e = this.editing() ?? (d ? { id: d.id } : null);
     if (!e) return;
     if (!this.form.name.trim()) {
       flagInvalid('c-name', 'Escribí el nombre del cliente.', this.toast);
@@ -130,7 +147,9 @@ export class Customers {
       next: () => {
         this.saving.set(false);
         this.editing.set(null);
-        this.toast.success(e.id ? 'Cliente actualizado.' : 'Cliente creado.');
+        this.toast.success(e.id ? 'Datos del cliente guardados.' : 'Cliente creado.');
+        // Desde la ficha: vuelve a la pestaña Cuenta, ya con los datos nuevos.
+        if (this.detail()) this.detailTab.set('account');
         this.load();
       },
       error: (err) => {
@@ -153,15 +172,10 @@ export class Customers {
     });
   }
 
-  protected removeEditing(id: string): void {
-    const c = this.all().find((x) => x.id === id);
-    if (!c) return;
-    this.editing.set(null);
-    this.remove(c);
-  }
-
   protected openDetail(c: Customer): void {
     this.detail.set(c);
+    this.detailTab.set('account');
+    this.fillForm(c);
     this.paying.set(false);
     this.movements.set([]);
     this.api.movements(c.id).subscribe((m) => this.movements.set(m));

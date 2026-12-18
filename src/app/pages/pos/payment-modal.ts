@@ -20,10 +20,10 @@ export interface PaymentResult {
 
 const KIND_ICON: Record<PaymentKind, IconName> = {
   CASH: 'cash',
-  DEBIT: 'tag',
-  CREDIT: 'tag',
-  TRANSFER: 'up',
-  QR: 'grid',
+  DEBIT: 'card',
+  CREDIT: 'card',
+  TRANSFER: 'transfer',
+  QR: 'qr',
   ACCOUNT: 'book',
 };
 

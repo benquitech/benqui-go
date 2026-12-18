@@ -32,59 +32,76 @@ const ALL_FEATURES: PlanFeature[] = ['sepa', 'arca'];
   selector: 'app-plan',
   imports: [PhoneField, WriteGuard, FormsModule, DatePipe, MoneyPipe, Icon, Modal],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'screen' },
   styles: `
-    .page { max-width: 1000px; }
-    .status { display: flex; flex-wrap: wrap; gap: 16px 32px; align-items: center; }
-    .status .big { font-size: 1.4rem; font-weight: 700; }
-    .meters { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
-    .meter { display: flex; flex-direction: column; gap: 6px; }
-    .bar { height: 8px; border-radius: 99px; background: var(--surface-2); border: 1px solid var(--line); overflow: hidden; }
-    .bar span { display: block; height: 100%; background: var(--primary); }
-    .bar span.full { background: var(--warn); }
-    .plans { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
-    .plan { display: flex; flex-direction: column; gap: 12px; padding: 20px; border: 2px solid var(--line); }
-    .plan.current { border-color: var(--primary); }
-    .plan .price { font-size: 1.5rem; font-weight: 700; }
-    .plan ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; flex: 1; }
-    .plan li { display: flex; gap: 8px; align-items: center; }
+    .page { max-width: 1080px; }
+    .panel-pad h2 { margin: 0; }
+    .status { display: flex; flex-wrap: wrap; gap: 16px 36px; align-items: center; }
+    .status .lbl { font-size: 0.85rem; font-weight: 600; color: var(--text-2); }
+    .status .big { font-size: 2rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; }
+    .status .date { font-size: 1.15rem; font-weight: 700; }
+    .meters { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px 24px; padding-top: 14px; border-top: 1px solid var(--line); }
+    .meter { display: flex; flex-direction: column; gap: 8px; }
+    .bar { height: 10px; border-radius: 99px; background: var(--bg); overflow: hidden; }
+    .bar span { display: block; height: 100%; border-radius: inherit; background: var(--cyan); }
+    .bar span.full { background: #f59e0b; }
+    .sec-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .sec-head h2 { margin-right: auto; }
+    .plans { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; }
+    .plan { position: relative; display: flex; flex-direction: column; gap: 14px; padding: 22px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); }
+    .plan.current { border-color: var(--cyan); box-shadow: inset 0 0 0 1px var(--cyan); background: #f7feff; }
+    .plan .badge { position: absolute; top: -11px; left: 20px; padding: 2px 10px; border-radius: 999px; background: var(--cyan); color: var(--navy-950); font-size: 0.75rem; font-weight: 800; }
+    .plan h3 { font-size: 1.2rem; font-weight: 800; }
+    .plan .price { font-size: 2rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; }
+    .plan ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+    .plan li { display: flex; gap: 8px; align-items: center; font-size: 0.92rem; }
     .plan li.no { color: var(--muted); text-decoration: line-through; }
+    .plan .btn-cta, .plan .pill { justify-content: center; width: 100%; }
     .ok { color: var(--success); }
-    .next-plan { display: flex; gap: 8px; align-items: flex-start; margin: 0; padding: 10px 12px; border-radius: var(--radius); background: var(--success-soft, var(--primary-soft)); }
+    .next-plan { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 12px 14px; border-radius: 14px; background: var(--success-soft); }
     .next-plan app-icon { color: var(--success); flex: 0 0 auto; margin-top: 2px; }
-    .warn-box { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; border-radius: var(--radius); background: var(--warn-soft); margin: 0; }
-    .history summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
-    .history .table { margin-top: 8px; }
-    .branch-row { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-top: 1px solid var(--line); }
+    .warn-box { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 14px; border-radius: 14px; background: var(--warn-soft); margin: 0; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .link-danger { border: 0; background: none; padding: 6px 4px; font: inherit; font-weight: 600; color: var(--danger); cursor: pointer; }
+    .history summary { cursor: pointer; font-weight: 600; padding: 4px 0; color: var(--primary); }
+    .history .table-wrap { margin-top: 8px; border: 1px solid var(--line); border-radius: 14px; }
+    .branch-row { display: flex; align-items: center; gap: 12px; padding: 12px 20px; border-top: 1px solid var(--line); }
     .branch-row .grow { display: flex; flex-direction: column; }
     .branch-row.off { opacity: 0.55; }
+    .b-icon { width: 40px; height: 40px; flex-shrink: 0; border-radius: 12px; display: grid; place-items: center; background: var(--bg); color: var(--text-2); }
+    .b-icon.main { background: #ecfeff; color: var(--primary); }
+    .icon-btn { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--text-2); display: grid; place-items: center; cursor: pointer; }
+    .icon-btn:hover { border-color: var(--line-strong); color: var(--text); }
+    .icon-btn.danger:hover { border-color: var(--danger); color: var(--danger); background: var(--danger-soft); }
+    .opt-row { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; }
   `,
   template: `
-    <div class="page stack">
-      <div class="page-head">
-        <div>
-          <h1>Plan</h1>
-          <p class="small muted">Plan y sucursales de <strong>{{ auth.business()?.name }}</strong>. Cada negocio tiene su propio plan y sus propias sucursales.</p>
+    <div class="page">
+      <header class="screen-head">
+        <div class="screen-title">
+          <h1>Plan y sucursales</h1>
+          <span class="screen-sub">De <strong>{{ auth.business()?.name }}</strong>. Cada negocio tiene su propio plan y sus propias sucursales.</span>
         </div>
-      </div>
+      </header>
 
       @if (sub(); as s) {
-        <section class="card card-pad stack" data-tour="plan-status">
+        <section class="panel panel-pad stack" data-tour="plan-status">
           <div class="status">
             <div>
-              <div class="small muted">{{ s.effectiveStatus === 'TRIAL' ? 'Probando el plan' : 'Tu plan' }}</div>
+              <div class="lbl">{{ s.effectiveStatus === 'TRIAL' ? 'Probando el plan' : 'Tu plan' }}</div>
               <div class="big">{{ s.plan.name }}</div>
             </div>
             <div>
-              <div class="small muted">Estado</div>
+              <div class="lbl">Estado</div>
               <span class="chip" [class]="statusOf(s).chip">{{ statusOf(s).label }}</span>
             </div>
             <div>
               @if (s.effectiveStatus === 'TRIAL') {
-                <div class="small muted">La prueba termina</div>
-                <strong>{{ s.trialEndsAt | date: 'dd/MM/yyyy' }}</strong> ({{ s.daysLeft }} día{{ s.daysLeft === 1 ? '' : 's' }})
+                <div class="lbl">La prueba termina</div>
+                <span class="date">{{ s.trialEndsAt | date: 'dd/MM/yyyy' }}</span> <span class="muted">({{ s.daysLeft }} día{{ s.daysLeft === 1 ? '' : 's' }})</span>
               } @else if (s.currentPeriodEnd) {
-                <div class="small muted">{{ s.effectiveStatus === 'ACTIVE' ? 'Próximo vencimiento' : 'Venció el' }}</div>
-                <strong>{{ s.currentPeriodEnd | date: 'dd/MM/yyyy' }}</strong>
+                <div class="lbl">{{ s.effectiveStatus === 'ACTIVE' ? 'Próximo vencimiento' : 'Venció el' }}</div>
+                <span class="date">{{ s.currentPeriodEnd | date: 'dd/MM/yyyy' }}</span>
               }
             </div>
           </div>
@@ -125,9 +142,9 @@ const ALL_FEATURES: PlanFeature[] = ['sepa', 'arca'];
       }
 
       @if (sub(); as s) {
-        <section class="card card-pad stack" aria-labelledby="debit-title" data-tour="plan-debit">
-          <div class="row">
-            <h2 id="debit-title" class="grow">Débito automático</h2>
+        <section class="panel panel-pad stack" aria-labelledby="debit-title" data-tour="plan-debit">
+          <div class="sec-head">
+            <h2 id="debit-title">Débito automático</h2>
             @if (debitChip(s); as c) {
               <span class="chip" [class]="c.chip">{{ c.label }}</span>
             }
@@ -149,7 +166,7 @@ const ALL_FEATURES: PlanFeature[] = ['sepa', 'arca'];
               @if (s.effectiveStatus === 'PAST_DUE' || s.effectiveStatus === 'EXPIRED') {
                 <p class="warn-box small">
                   Estamos esperando el cobro de Mercado Pago: puede tardar unos minutos. Esta pantalla se actualiza sola apenas entre el pago.
-                  <button type="button" class="btn btn-sm" [disabled]="checkingPayment()" (click)="checkPayment()"><app-icon name="refresh" [size]="16" /> {{ checkingPayment() ? 'Consultando…' : 'Actualizar' }}</button>
+                  <button type="button" class="pill" [disabled]="checkingPayment()" (click)="checkPayment()"><app-icon name="refresh" [size]="16" /> {{ checkingPayment() ? 'Consultando…' : 'Actualizar' }}</button>
                 </p>
               }
             }
@@ -175,12 +192,12 @@ const ALL_FEATURES: PlanFeature[] = ['sepa', 'arca'];
             <p class="danger-text small">No se pudo cobrar el último mes: revisá tu medio de pago en Mercado Pago.</p>
           }
           @if (auth.isOwner()) {
-            <div class="row" style="flex-wrap: wrap">
+            <div class="actions">
               @if (s.autoDebit?.active) {
-                <button type="button" class="btn" (click)="goPay(null)">Cambiar de plan</button>
-                <button type="button" class="btn btn-ghost danger-text" [disabled]="busy()" (click)="cancelDebit(s)">Dar de baja el débito</button>
+                <button type="button" class="pill" (click)="goPay(null)">Cambiar de plan</button>
+                <button type="button" class="link-danger" [disabled]="busy()" (click)="cancelDebit(s)">Dar de baja el débito</button>
               } @else {
-                <button type="button" class="btn btn-primary" (click)="goPay(s.autoDebit?.plan?.code ?? null)">
+                <button type="button" class="btn-cta" (click)="goPay(s.autoDebit?.plan?.code ?? null)">
                   <app-icon name="lock" [size]="18" /> {{ s.autoDebit?.status === 'pending' ? 'Reintentar el pago' : 'Pagar con Mercado Pago' }}
                 </button>
               }
@@ -214,9 +231,13 @@ const ALL_FEATURES: PlanFeature[] = ['sepa', 'arca'];
 
       <section class="stack" data-tour="plan-list">
         <h2>Planes</h2>
+        <div style="height: 4px"></div>
         <div class="plans">
           @for (p of plans(); track p.id) {
-            <div class="card plan" [class.current]="p.code === sub()?.plan?.code">
+            <div class="plan" [class.current]="p.code === sub()?.plan?.code">
+              @if (p.code === sub()?.plan?.code) {
+                <span class="badge">{{ sub()?.effectiveStatus === 'TRIAL' ? 'Lo estás probando' : 'Tu plan' }}</span>
+              }
               <div>
                 <h3>{{ p.name }}</h3>
                 @if (p.description) {
@@ -233,7 +254,7 @@ const ALL_FEATURES: PlanFeature[] = ['sepa', 'arca'];
               <ul>
                 <li><app-icon name="check" [size]="16" class="ok" /> Vender, caja, stock, fiado y reportes</li>
                 <li><app-icon name="users" [size]="16" class="ok" /> Hasta {{ p.maxUsers }} usuarios</li>
-                <li><app-icon name="boxes" [size]="16" class="ok" /> {{ p.maxBranches }} sucursal{{ p.maxBranches === 1 ? '' : 'es' }}</li>
+                <li><app-icon name="store" [size]="16" class="ok" /> {{ p.maxBranches }} sucursal{{ p.maxBranches === 1 ? '' : 'es' }}</li>
                 @for (f of allFeatures; track f) {
                   <li [class.no]="!p.features.includes(f)">
                     <app-icon [name]="p.features.includes(f) ? 'check' : 'x'" [size]="16" [class.ok]="p.features.includes(f)" /> {{ featureLabel(f) }}
@@ -244,12 +265,12 @@ const ALL_FEATURES: PlanFeature[] = ['sepa', 'arca'];
                 }
               </ul>
               @if (isDebitPlan(p) || (p.code === sub()?.plan?.code && sub()?.effectiveStatus === 'ACTIVE' && !sub()?.autoDebit?.active)) {
-                <button type="button" class="btn" disabled>Tu plan actual</button>
+                <button type="button" class="pill" disabled>Tu plan actual</button>
               } @else if (auth.isOwner()) {
                 @if (comingSoon(p)) {
-                  <button type="button" class="btn" disabled>Próximamente</button>
+                  <button type="button" class="pill" disabled>Próximamente</button>
                 } @else {
-                  <button type="button" class="btn btn-primary" [disabled]="!canBuy(p)" (click)="goPay(p.code)">
+                  <button type="button" class="btn-cta" [disabled]="!canBuy(p)" (click)="goPay(p.code)">
                     {{ sub()?.autoDebit?.active ? 'Cambiar a ' + p.name : p.code === sub()?.plan?.code ? 'Pagar este plan' : 'Elegir ' + p.name }}
                   </button>
                 }
@@ -262,8 +283,8 @@ const ALL_FEATURES: PlanFeature[] = ['sepa', 'arca'];
         }
       </section>
 
-      <section class="card" data-tour="plan-branches">
-        <div class="card-pad row">
+      <section class="panel" data-tour="plan-branches">
+        <div class="panel-head">
           <div class="grow">
             <h2>Sucursales</h2>
             <p class="small muted">El stock, la caja y las ventas son de cada sucursal. Los productos, precios y clientes son del negocio entero.</p>
@@ -280,21 +301,21 @@ const ALL_FEATURES: PlanFeature[] = ['sepa', 'arca'];
           </div>
           <!-- Plan de una sola sucursal (Básico, Estándar): sin botón, solo la aclaración. -->
           @if (multiBranch()) {
-            <button appWrite type="button" class="btn" (click)="editBranch(null)"><app-icon name="plus" [size]="18" /> Nueva sucursal</button>
+            <button appWrite type="button" class="pill" (click)="editBranch(null)"><app-icon name="plus" [size]="16" /> Nueva sucursal</button>
           }
         </div>
         @for (b of branches(); track b.id) {
           <div class="branch-row" [class.off]="!b.isActive">
-            <app-icon name="boxes" [size]="20" />
+            <span class="b-icon" [class.main]="b.isMain"><app-icon name="store" [size]="20" /></span>
             <div class="grow">
               <strong>{{ b.name }}</strong>
               <span class="small muted">
                 {{ b.isMain ? 'Principal' : b.isActive ? 'Abierta' : 'Cerrada' }}{{ b.address ? ' · ' + b.address : '' }}
               </span>
             </div>
-            <button appWrite type="button" class="btn btn-ghost btn-icon btn-sm" (click)="editBranch(b)" title="Editar"><app-icon name="edit" [size]="16" /></button>
+            <button appWrite type="button" class="icon-btn" (click)="editBranch(b)" title="Editar" [attr.aria-label]="'Editar ' + b.name"><app-icon name="edit" [size]="16" /></button>
             @if (!b.isMain) {
-              <button appWrite type="button" class="btn btn-ghost btn-icon btn-sm" (click)="deleteBranch(b)" title="Borrar"><app-icon name="trash" [size]="16" /></button>
+              <button appWrite type="button" class="icon-btn danger" (click)="deleteBranch(b)" title="Borrar" [attr.aria-label]="'Borrar ' + b.name"><app-icon name="trash" [size]="16" /></button>
             }
           </div>
         }
@@ -317,10 +338,13 @@ const ALL_FEATURES: PlanFeature[] = ['sepa', 'arca'];
             <input appPhone id="br-phone" name="phone" class="input" [(ngModel)]="f.phone" />
           </div>
           @if (f.id && !f.isMain) {
-            <label class="check">
-              <input type="checkbox" name="active" [(ngModel)]="f.isActive" />
-              <span>Abierta (una sucursal cerrada no cuenta para el límite del plan)</span>
-            </label>
+            <div class="opt-row">
+              <span class="grow">
+                <strong>Abierta</strong>
+                <span class="small muted" style="display: block">Una sucursal cerrada no cuenta para el límite del plan.</span>
+              </span>
+              <button type="button" class="switch" role="switch" [attr.aria-checked]="f.isActive" [class.on]="f.isActive" (click)="f.isActive = !f.isActive" aria-label="Sucursal abierta"><span></span></button>
+            </div>
           }
         </form>
         <div modal-footer>

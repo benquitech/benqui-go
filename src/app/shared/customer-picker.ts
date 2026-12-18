@@ -34,12 +34,19 @@ const MAX_RESULTS = 6;
     .opt.create { color: var(--primary); font-weight: 600; }
     .list-foot { padding: 6px 10px 4px; font-size: 0.78rem; color: var(--muted); }
     .new {
-      margin-top: 10px; padding: 14px; border-radius: var(--radius);
-      border: 2px solid var(--primary); background: var(--primary-soft);
+      margin-top: 10px; padding: 16px; border-radius: 14px;
+      border: 1px solid var(--line); background: var(--surface-2);
     }
-    .new-head { display: flex; align-items: center; gap: 8px; color: var(--primary); }
+    .new-head { display: flex; align-items: center; gap: 10px; color: var(--text); }
+    .new-head .ic {
+      width: 34px; height: 34px; flex-shrink: 0; border-radius: 10px; display: grid; place-items: center;
+      background: #ecfeff; color: var(--primary);
+    }
     .new-head strong { font-size: 1rem; flex: 1; }
-    .new .hint { font-size: 0.8rem; color: var(--text-2); margin: 0; }
+    .new .hint { font-size: 0.85rem; color: var(--text-2); margin: 0; }
+    .new .input { background: var(--surface); }
+    .new .create-btn { align-self: flex-start; }
+    @media (max-width: 520px) { .new .create-btn { align-self: stretch; } }
   `,
   template: `
     @if (!noCustomers()) {
@@ -109,7 +116,7 @@ const MAX_RESULTS = 6;
       <!-- div y no form: el picker vive dentro del form del cobro y un form anidado no debe disparar el submit de la venta -->
       <div class="new stack" role="group" aria-labelledby="cp-title">
         <div class="new-head">
-          <app-icon name="user" [size]="20" />
+          <span class="ic"><app-icon name="user" [size]="18" /></span>
           <strong id="cp-title">Nuevo cliente</strong>
         </div>
         <p class="hint">
@@ -125,7 +132,7 @@ const MAX_RESULTS = 6;
             <input appPhone id="cp-phone" class="input" [(ngModel)]="newPhone" [ngModelOptions]="{ standalone: true }" (keydown.enter)="onCreateEnter($event)" />
           </div>
         </div>
-        <button class="btn btn-primary" type="button" [disabled]="saving()" (click)="create()"><app-icon name="check" [size]="18" /> Crear y elegir</button>
+        <button class="btn btn-primary create-btn" type="button" [disabled]="saving()" (click)="create()"><app-icon name="check" [size]="18" /> Crear y elegir</button>
       </div>
     }
   `,

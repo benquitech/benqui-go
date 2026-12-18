@@ -17,6 +17,7 @@ const METHOD_COLORS = ['#0e7490', '#16a34a', '#f59e0b', '#8b5cf6', '#ec4899', '#
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './reports.scss',
   templateUrl: './reports.html',
+  host: { class: 'screen' },
 })
 export class Reports {
   private readonly api = inject(ReportsApi);

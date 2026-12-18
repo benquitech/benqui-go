@@ -17,17 +17,17 @@ import { Icon } from './icon';
       display: grid; place-items: center; padding: 16px; animation: fade 0.15s ease-out;
     }
     .dialog {
-      background: var(--surface); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg);
+      background: var(--surface); border-radius: 20px; box-shadow: var(--shadow-lg);
       width: 100%; max-height: calc(100dvh - 32px); display: flex; flex-direction: column;
       animation: pop 0.18s cubic-bezier(0.2, 0.9, 0.3, 1.2);
     }
-    header { display: flex; align-items: center; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--line); }
-    header h2 { margin-right: auto; }
-    .body { padding: 20px; overflow-y: auto; }
+    header { display: flex; align-items: center; gap: 12px; padding: 18px 22px 14px; border-bottom: 1px solid var(--line); }
+    header h2 { margin-right: auto; font-size: 1.25rem; font-weight: 800; letter-spacing: -0.02em; }
+    .body { padding: 20px 22px; overflow-y: auto; }
     :host ::ng-deep [modal-footer] {
-      display: flex; justify-content: flex-end; gap: 8px; padding: 14px 20px;
-      border-top: 1px solid var(--line); background: var(--surface-2);
-      border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+      display: flex; justify-content: flex-end; gap: 8px; padding: 14px 22px 18px;
+      border-top: 1px solid var(--line); background: var(--surface);
+      border-radius: 0 0 20px 20px;
     }
     @keyframes fade { from { opacity: 0; } }
     @keyframes pop { from { opacity: 0; transform: translateY(8px) scale(0.98); } }

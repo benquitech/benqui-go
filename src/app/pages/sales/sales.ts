@@ -31,6 +31,7 @@ const SUMMARY_MAX = 5000;
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './sales.scss',
   templateUrl: './sales.html',
+  host: { class: 'screen' },
 })
 export class Sales {
   private readonly api = inject(SalesApi);
@@ -77,6 +78,29 @@ export class Sales {
     clearTimeout(this.searchTimer);
     this.searchTimer = setTimeout(() => this.reset(), 250);
   }
+  /** Rango rápido que coincide con las fechas elegidas (para marcarlo). */
+  protected readonly range = computed<'today' | 'yesterday' | 'week' | null>(() => {
+    const d = new Date();
+    const fmt = (x: Date) => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+    const t = fmt(d);
+    d.setDate(d.getDate() - 1);
+    const y = fmt(d);
+    d.setDate(d.getDate() - 5);
+    const w = fmt(d);
+    if (this.from() === t && this.to() === t) return 'today';
+    if (this.from() === y && this.to() === y) return 'yesterday';
+    if (this.from() === w && this.to() === t) return 'week';
+    return null;
+  });
+  protected readonly rangeLabel = computed(() => {
+    const r = this.range();
+    if (r === 'today') return 'Hoy';
+    if (r === 'yesterday') return 'Ayer';
+    if (r === 'week') return 'Últimos 7 días';
+    const f = (s: string) => (s ? s.split('-').reverse().slice(0, 2).join('/') : '…');
+    return `Del ${f(this.from())} al ${f(this.to())}`;
+  });
+
   protected quick(range: 'today' | 'yesterday' | 'week'): void {
     const d = new Date();
     const fmt = (x: Date) => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;

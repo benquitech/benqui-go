@@ -32,6 +32,64 @@
 }
 
 
+.items-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: 0;
+}
+.more-btn {
+  display: none !important;
+}
+.more-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  padding: 6px;
+}
+.more-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 6px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  &:hover {
+    background: var(--surface-2);
+  }
+  &.active {
+    background: #ecfeff;
+    .mi-icon {
+      background: var(--cyan);
+      color: var(--navy-950);
+    }
+  }
+}
+.mi-icon {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  background: var(--bg);
+  color: var(--text-2);
+  .lock {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+  }
+}
+
 .items {
   display: flex;
   flex-direction: column;
@@ -406,10 +464,28 @@
     width: auto;
     bottom: 76px;
   }
+  .items-wrap {
+    flex: 1;
+    min-width: 0;
+    flex-direction: row;
+  }
   .items {
     flex-direction: row;
     margin: 0;
+    padding-top: 0;
     overflow-x: auto;
+    scroll-behavior: smooth;
+  }
+  // Barra fija: las primeras opciones + "Más" (el resto, Ayuda y Cuenta van adentro de "Más").
+  .item.extra,
+  .bottom {
+    display: none !important;
+  }
+  .more-btn {
+    display: flex !important;
+  }
+  .items .item {
+    flex: 1;
   }
   .item {
     min-width: 64px;
@@ -420,3 +496,4 @@
     margin: 0;
   }
 }
+

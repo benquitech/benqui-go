@@ -29,9 +29,12 @@ const TYPE_LABEL: Record<StockMovementType, string> = {
   imports: [WriteGuard, NumberField, FormsModule, DatePipe, Modal, MoneyPipe, QtyPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
-    .now { display: flex; justify-content: space-between; align-items: baseline; padding: 12px 14px; border-radius: var(--radius); background: var(--surface-2); }
-    .now strong { font-size: 1.4rem; }
-    .history { max-height: 260px; overflow-y: auto; border: 1px solid var(--line); border-radius: var(--radius); }
+    .now { display: flex; flex-direction: column; gap: 2px; padding: 16px 18px; border-radius: 16px; border: 1px solid var(--line); background: #fbfcfd; }
+    .now span { font-size: 0.9rem; font-weight: 600; color: var(--text-2); }
+    .now strong { font-size: 2.4rem; font-weight: 800; letter-spacing: -0.04em; line-height: 1.1; }
+    .history { max-height: 260px; overflow-y: auto; border: 1px solid var(--line); border-radius: 14px; }
+    .history th { background: var(--surface); position: sticky; top: 0; }
+    h3 { margin-top: 4px; font-size: 1rem; font-weight: 700; }
     .pos { color: var(--success); font-weight: 700; }
     .neg { color: var(--danger); font-weight: 700; }
   `,
@@ -39,7 +42,7 @@ const TYPE_LABEL: Record<StockMovementType, string> = {
     <app-modal [title]="'Stock · ' + product().name" [width]="620" (closed)="closed.emit()">
       <div class="stack">
         <div class="now">
-          <span class="muted">Stock actual{{ auth.branches().length > 1 ? ' en ' + auth.branch()?.name : '' }}</span>
+          <span>Stock actual{{ auth.branches().length > 1 ? ' en ' + auth.branch()?.name : '' }}</span>
           <strong class="num">{{ current().stock | qty: current().saleUnit }}</strong>
         </div>
 

@@ -4,10 +4,10 @@ import { CatalogApi, SettingsApi } from '../../core/api';
 import { AccountApi } from '../../core/account-api';
 import { BUSINESS_CODE_RE, PROVINCES } from '../../core/account-models';
 import { AuthService } from '../../core/auth.service';
-import { BusinessSettings, Category, PaymentMethod } from '../../core/models';
+import { BusinessSettings, Category, PaymentKind, PaymentMethod } from '../../core/models';
 import { parseAmount } from '../../core/money';
 import { CatalogStore } from '../../core/stores';
-import { Icon } from '../../shared/icon';
+import { Icon, IconName } from '../../shared/icon';
 import { Modal } from '../../shared/modal';
 import { DialogService } from '../../shared/dialog';
 import { ToastService } from '../../shared/toast';
@@ -33,8 +33,11 @@ interface CategoryForm {
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './settings.scss',
   templateUrl: './settings.html',
+  host: { class: 'screen' },
 })
 export class Settings {
+  /** Ícono de cada tipo de medio de pago (los mismos que en Cobrar). */
+  protected readonly kindIcon: Record<PaymentKind, IconName> = { CASH: 'cash', DEBIT: 'card', CREDIT: 'card', TRANSFER: 'transfer', QR: 'qr', ACCOUNT: 'book' };
   private readonly settingsApi = inject(SettingsApi);
   private readonly catalogApi = inject(CatalogApi);
   private readonly toast = inject(ToastService);

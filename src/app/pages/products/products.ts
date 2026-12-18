@@ -26,6 +26,7 @@ const isLow = (p: Product) => p.availableHere !== false && p.trackStock && p.min
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './products.scss',
   templateUrl: './products.html',
+  host: { class: 'screen' },
 })
 export class Products {
   protected readonly catalog = inject(CatalogStore);
@@ -46,6 +47,9 @@ export class Products {
 
   protected readonly isLow = isLow;
   protected readonly lowCount = computed(() => this.catalog.lowStock().length);
+  protected readonly activeCount = computed(() => this.catalog.activeProducts().length);
+  /** Productos con la tilde "Activo" sacada (no aparecen en Vender). Los borrados no vienen. */
+  protected readonly inactiveCount = computed(() => this.catalog.products().length - this.activeCount());
 
   protected readonly rows = computed(() => {
     const words = norm(this.query().trim()).split(/\s+/).filter(Boolean);

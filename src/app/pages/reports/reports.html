@@ -1,43 +1,46 @@
 <div class="page">
-  <div class="page-head">
-    <h1>Reportes</h1>
-    <div class="day-picker">
-      <button type="button" class="btn btn-icon" (click)="shift(-1)" aria-label="Día anterior"><app-icon name="chevron" class="flip" [size]="18" /></button>
-      <input type="date" class="input" [ngModel]="date()" (ngModelChange)="setDate($event)" aria-label="Día" />
-      <button type="button" class="btn btn-icon" (click)="shift(1)" [disabled]="isToday()" aria-label="Día siguiente"><app-icon name="chevron" [size]="18" /></button>
-      <button type="button" class="btn" (click)="goToday()" [disabled]="isToday()">Hoy</button>
+  <header class="screen-head">
+    <div class="screen-title">
+      <h1>Reportes</h1>
+      <span class="screen-sub day-label">{{ dateObj() | date: "EEEE d 'de' MMMM 'de' y" }}</span>
     </div>
-  </div>
-  <p class="muted day-label">{{ dateObj() | date: "EEEE d 'de' MMMM 'de' y" }}</p>
+    <div class="day-picker">
+      <button type="button" class="round" (click)="shift(-1)" aria-label="Día anterior"><app-icon name="chevron" class="flip" [size]="18" /></button>
+      <span class="date-pill"><input type="date" [ngModel]="date()" (ngModelChange)="setDate($event)" aria-label="Día" /></span>
+      <button type="button" class="round" (click)="shift(1)" [disabled]="isToday()" aria-label="Día siguiente"><app-icon name="chevron" [size]="18" /></button>
+      <button type="button" class="pill" [class.on]="isToday()" (click)="goToday()">Hoy</button>
+    </div>
+  </header>
 
   @if (report(); as r) {
-    <div class="stats">
-      <div class="card stat">
-        <div class="stat-label">Total vendido</div>
-        <div class="stat-value">{{ r.total | money }}</div>
+    <section class="kpis">
+      <div class="kpi-main">
+        <span>Total vendido</span>
+        <strong class="num">{{ r.total | money }}</strong>
       </div>
-      <div class="card stat">
-        <div class="stat-label">Ventas</div>
-        <div class="stat-value">{{ r.salesCount }}</div>
+      <div class="kpi">
+        <span>Ventas</span>
+        <strong class="num">{{ r.salesCount }}</strong>
       </div>
-      <div class="card stat">
-        <div class="stat-label">Ticket promedio</div>
-        <div class="stat-value">{{ r.averageTicket | money }}</div>
+      <div class="kpi accent">
+        <span>Ticket promedio</span>
+        <strong class="num">{{ r.averageTicket | money }}</strong>
       </div>
-      <div class="card stat">
-        <div class="stat-label">Ganancia estimada</div>
-        <div class="stat-value success-text">{{ r.estimatedProfit | money }}</div>
-        <div class="small muted">Según el costo cargado de cada producto</div>
+      <div class="kpi success" title="Según el costo cargado de cada producto">
+        <span>Ganancia estimada</span>
+        <strong class="num success-text">{{ r.estimatedProfit | money }}</strong>
       </div>
-    </div>
+    </section>
 
     @if (!r.salesCount) {
-      <div class="card empty">
-        <div class="empty-icon">🌙</div>
-        No hubo ventas este día. Probá con otro día con las flechas.
-      </div>
+      <section class="panel">
+        <div class="state-empty">
+          <app-icon name="receipt" [size]="38" [stroke]="1.5" />
+          No hubo ventas este día. Probá con otro día con las flechas.
+        </div>
+      </section>
     } @else {
-      <div class="card card-pad">
+      <section class="panel panel-pad">
         <h2>Ventas por hora</h2>
         <div class="hours" role="img" aria-label="Ventas por hora">
           @for (h of hours(); track h.hour) {
@@ -46,44 +49,44 @@
                 @if (h.total) {
                   <span class="bar-val num">{{ h.total / 1000 | number: '1.0-0' }}k</span>
                 }
-                <div class="vbar" [style.height.%]="h.pct"></div>
+                <div class="vbar" [class.peak]="h.total && h.pct === 100" [style.height.%]="h.pct"></div>
               </div>
               <span class="hour-label">{{ h.hour }}</span>
             </div>
           }
         </div>
-      </div>
+      </section>
 
       <div class="two-col">
-        <div class="card card-pad">
+        <section class="panel panel-pad">
           <h2>Por medio de pago</h2>
           <div class="hbars">
             @for (m of r.byMethod; track m.name; let i = $index) {
               <div class="hrow">
                 <span class="hlabel">{{ m.name }}</span>
-                <div class="htrack"><div class="hbar" [style.width.%]="(m.total / maxMethod()) * 100" [style.background]="methodColors[i % methodColors.length]"></div></div>
+                <div class="htrack"><div class="hbar" [style.width.%]="(m.total / maxMethod()) * 100"></div></div>
                 <span class="hval num">{{ m.total | money }}</span>
               </div>
             }
           </div>
-        </div>
-        <div class="card card-pad">
+        </section>
+        <section class="panel panel-pad">
           <h2>Por categoría</h2>
           <div class="hbars">
             @for (c of r.byCategory; track c.name) {
               <div class="hrow">
                 <span class="hlabel">{{ c.name }}</span>
-                <div class="htrack"><div class="hbar" [style.width.%]="(c.total / maxCategory()) * 100" [style.background]="c.color"></div></div>
+                <div class="htrack"><div class="hbar" [style.width.%]="(c.total / maxCategory()) * 100"></div></div>
                 <span class="hval num">{{ c.total | money }}</span>
               </div>
             }
           </div>
-        </div>
+        </section>
       </div>
 
       @if (r.byUser?.length) {
-        <div class="card">
-          <div class="card-pad"><h2>Ventas por usuario</h2></div>
+        <section class="panel">
+          <div class="panel-head"><h2>Ventas por usuario</h2></div>
           <div class="table-wrap">
             <table class="table">
               <thead>
@@ -104,11 +107,11 @@
               </tbody>
             </table>
           </div>
-        </div>
+        </section>
       }
 
-      <div class="card">
-        <div class="card-pad"><h2>Lo más vendido</h2></div>
+      <section class="panel">
+        <div class="panel-head"><h2>Lo más vendido</h2></div>
         <div class="table-wrap">
           <table class="table">
             <thead>
@@ -122,7 +125,7 @@
             <tbody>
               @for (p of r.topProducts; track p.description; let i = $index) {
                 <tr>
-                  <td class="muted">{{ i + 1 }}</td>
+                  <td><span class="rank" [class.top]="i < 3">{{ i + 1 }}</span></td>
                   <td>{{ p.description }}</td>
                   <td class="right num">{{ p.quantity | qty }}</td>
                   <td class="right num"><strong>{{ p.total | money }}</strong></td>
@@ -131,15 +134,15 @@
             </tbody>
           </table>
         </div>
-      </div>
+      </section>
     }
   } @else {
-    <div class="card empty">Cargando…</div>
+    <section class="panel"><div class="state-empty">Cargando…</div></section>
   }
 
-  <div class="card">
-    <div class="card-pad row">
-      <h2 class="grow">Para reponer</h2>
+  <section class="panel">
+    <div class="panel-head">
+      <h2>Para reponer</h2>
       @if (lowStock().length) {
         <span class="chip chip-warn">{{ lowStock().length }} producto{{ lowStock().length === 1 ? '' : 's' }}</span>
       }
@@ -159,7 +162,7 @@
               <tr>
                 <td>
                   <div class="row">
-                    <app-product-thumb [product]="p" [category]="catalog.category(p.categoryId)" [size]="32" />
+                    <app-product-thumb [product]="p" [size]="36" />
                     {{ p.name }}
                   </div>
                 </td>
@@ -171,7 +174,7 @@
         </table>
       </div>
     } @else {
-      <div class="empty"><div class="empty-icon">✅</div>Todo el stock está por encima del mínimo.</div>
+      <div class="state-empty"><app-icon name="check" [size]="34" [stroke]="2" style="color: var(--success)" />Todo el stock está por encima del mínimo.</div>
     }
-  </div>
+  </section>
 </div>

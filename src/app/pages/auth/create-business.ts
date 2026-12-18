@@ -7,6 +7,7 @@ import { AuthService } from '../../core/auth.service';
 import { BUSINESS_TYPES, BusinessType } from '../../core/models';
 import { environment } from '../../../environments/environment';
 import { Icon } from '../../shared/icon';
+import { CategoryIcon } from '../../shared/category-icon';
 import { flagInvalid } from '../../shared/invalid';
 import { ToastService } from '../../shared/toast';
 import { AuthLayout } from './auth-layout';
@@ -14,16 +15,19 @@ import { AuthLayout } from './auth-layout';
 /** Alta del negocio: nombre, código (para usuario@codigo), tipo (categorías iniciales) y provincia. */
 @Component({
   selector: 'app-create-business',
-  imports: [FormsModule, RouterLink, AuthLayout, Icon],
+  imports: [FormsModule, RouterLink, AuthLayout, Icon, CategoryIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .types { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
     .type {
-      display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 6px;
-      border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); font: inherit; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 6px;
+      border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--text); font: inherit; font-weight: 600; cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
     }
-    .type .em { font-size: 1.5rem; }
-    .type.active { border-color: var(--primary); background: var(--primary-soft); font-weight: 650; }
+    .type:hover { border-color: var(--line-strong); }
+    .t-icon { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: var(--bg); color: var(--text-2); }
+    .type.active { border-color: var(--cyan); background: #ecfeff; box-shadow: inset 0 0 0 1px var(--cyan); }
+    .type.active .t-icon { background: var(--cyan); color: var(--navy-950); }
     .code { display: flex; align-items: stretch; }
     .code input { border-top-right-radius: 0; border-bottom-right-radius: 0; }
     .code .suffix {
@@ -71,7 +75,7 @@ import { AuthLayout } from './auth-layout';
           <div class="types">
             @for (t of types; track t.value) {
               <button type="button" class="type" [class.active]="type() === t.value" (click)="type.set(t.value)">
-                <span class="em" aria-hidden="true">{{ t.icon }}</span>{{ t.label }}
+                <span class="t-icon" aria-hidden="true"><app-cat-icon [icon]="t.icon" [size]="24" /></span>{{ t.label }}
               </button>
             }
           </div>

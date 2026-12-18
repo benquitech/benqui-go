@@ -1,33 +1,33 @@
 <div class="page">
-  <div class="page-head">
-    <h1>Productos</h1>
-    @if (refEnabled()) {
-      <a class="btn" data-tour="products-sepa" routerLink="/precios" title="Compará tus precios con los de los supermercados (SEPA)"><app-icon name="tag" [size]="18" /> Precios SEPA</a>
-    }
-    <button type="button" class="btn" (click)="exportCsv()" [disabled]="!rows().length"><app-icon name="download" [size]="18" /> Exportar</button>
-    @if (auth.isAdmin()) {
-      @if (auth.branches().length > 1) {
-        <button type="button" class="btn" (click)="transferOpen.set(true)" title="Pasar stock de una sucursal a otra"><app-icon name="store" [size]="18" /> Transferir stock</button>
+  <header class="screen-head">
+    <div class="screen-title">
+      <h1>Productos</h1>
+      <span class="screen-sub">
+        {{ activeCount() }} producto{{ activeCount() === 1 ? '' : 's' }} activo{{ activeCount() === 1 ? '' : 's' }}
+        @if (lowCount()) {
+          · <span class="warn-text">{{ lowCount() }} con stock bajo</span>
+        }
+      </span>
+    </div>
+    <div class="actions">
+      @if (refEnabled()) {
+        <a class="pill" data-tour="products-sepa" routerLink="/precios" title="Compará tus precios con los de los supermercados (SEPA)"><app-icon name="tag" [size]="16" /> Precios SEPA</a>
       }
-      <button appWrite type="button" class="btn" data-tour="products-bulk" (click)="bulkOpen.set(true)"><app-icon name="percent" [size]="18" /> Actualizar precios</button>
-      <button appWrite type="button" class="btn btn-primary" data-tour="products-new" (click)="newProduct()"><app-icon name="plus" [size]="18" /> Nuevo producto</button>
-    }
-  </div>
+      <button type="button" class="pill" (click)="exportCsv()" [disabled]="!rows().length"><app-icon name="download" [size]="16" /> Exportar</button>
+      @if (auth.isAdmin()) {
+        @if (auth.branches().length > 1) {
+          <button type="button" class="pill" (click)="transferOpen.set(true)" title="Pasar stock de una sucursal a otra"><app-icon name="store" [size]="16" /> Transferir stock</button>
+        }
+        <button appWrite type="button" class="pill" data-tour="products-bulk" (click)="bulkOpen.set(true)"><app-icon name="percent" [size]="16" /> Actualizar precios</button>
+        <button appWrite type="button" class="btn-cta" data-tour="products-new" (click)="newProduct()"><app-icon name="plus" [size]="18" [stroke]="2.4" /> Nuevo producto</button>
+      }
+    </div>
+  </header>
 
-  @if (lowCount()) {
-    <button type="button" class="low-banner" (click)="onlyLow.set(!onlyLow())">
-      <app-icon name="alert" [size]="18" />
-      <span><strong>{{ lowCount() }}</strong> producto{{ lowCount() === 1 ? '' : 's' }} con stock bajo.</span>
-      <span class="grow"></span>
-      <span class="small">{{ onlyLow() ? 'Ver todos' : 'Ver cuáles' }}</span>
-    </button>
-  }
-
-  <div class="filters card card-pad">
-    <div class="search" data-tour="products-search">
+  <div class="toolbar">
+    <label class="searchbox" data-tour="products-search">
       <app-icon name="barcode" [size]="20" />
       <input
-        class="input"
         type="search"
         placeholder="Buscá por nombre, código o escaneá"
         aria-label="Buscar producto"
@@ -36,18 +36,29 @@
         (ngModelChange)="query.set($event)"
         (keydown.enter)="onEnter()"
       />
-    </div>
-    <select class="input cat" [ngModel]="categoryId()" (ngModelChange)="categoryId.set($event)" aria-label="Categoría">
+    </label>
+    <select class="pill cat" [ngModel]="categoryId()" (ngModelChange)="categoryId.set($event)" aria-label="Categoría">
       <option [ngValue]="null">Todas las categorías</option>
       @for (c of catalog.categories(); track c.id) {
         <option [ngValue]="c.id">{{ c.name }}</option>
       }
     </select>
-    <label class="check"><input type="checkbox" [ngModel]="onlyLow()" (ngModelChange)="onlyLow.set($event)" /> Solo stock bajo</label>
-    <label class="check"><input type="checkbox" [ngModel]="showInactive()" (ngModelChange)="showInactive.set($event)" /> Ver inactivos</label>
+    <div class="pills">
+      <button type="button" class="pill" [class.on]="onlyLow()" [class.warn]="lowCount() && !onlyLow()" (click)="onlyLow.set(!onlyLow())" [attr.aria-pressed]="onlyLow()">
+        @if (lowCount()) {
+          <span class="count">{{ lowCount() }}</span>
+        }
+        Stock bajo
+      </button>
+      @if (inactiveCount() || showInactive()) {
+        <button type="button" class="pill" [class.on]="showInactive()" (click)="showInactive.set(!showInactive())" [attr.aria-pressed]="showInactive()" title="Productos con la tilde Activo sacada: no aparecen en Vender">
+          {{ showInactive() ? 'Ocultar inactivos' : 'Ver inactivos' }} <span class="muted">({{ inactiveCount() }})</span>
+        </button>
+      }
+    </div>
   </div>
 
-  <div class="card">
+  <section class="panel">
     <div class="table-wrap">
       <table class="table">
         <thead>
@@ -59,8 +70,7 @@
               <th class="right">Costo</th>
               <th class="right">Margen</th>
             }
-            <th class="right">Stock</th>
-            <th></th>
+            <th class="right stock-col">Stock</th>
           </tr>
         </thead>
         <tbody>
@@ -68,7 +78,7 @@
             <tr class="clickable" [class.inactive]="!p.isActive" (click)="open(p)">
               <td>
                 <div class="prod">
-                  <app-product-thumb [product]="p" [category]="catalog.category(p.categoryId)" [size]="42" />
+                  <app-product-thumb [product]="p" [size]="48" />
                   <div class="prod-info">
                     <span class="prod-name">
                       @if (p.isFavorite) {
@@ -93,7 +103,7 @@
               </td>
               <td>
                 @if (catalog.category(p.categoryId); as c) {
-                  <span class="chip cat-chip" [style.--c]="c.color"><app-cat-icon [icon]="c.icon" [color]="c.color" [size]="14" /> {{ c.name }}</span>
+                  <span class="cat-chip"><app-cat-icon [icon]="c.icon" [size]="15" /> {{ c.name }}</span>
                 } @else {
                   <span class="muted small">—</span>
                 }
@@ -115,28 +125,29 @@
                   }
                 </td>
               }
-              <td class="right num">
-                @if (p.trackStock) {
-                  @if (isLow(p)) {
-                    <span class="chip chip-warn">{{ p.stock | qty: p.saleUnit }}</span>
+              <!-- Stock y su botón juntos: en el celular esta columna queda fija a la derecha. -->
+              <td class="right stock-cell">
+                <div class="stock-box">
+                  @if (p.trackStock) {
+                    @if (isLow(p)) {
+                      <span class="stock-low num">{{ p.stock | qty: p.saleUnit }}</span>
+                    } @else {
+                      <span class="num">{{ p.stock | qty: p.saleUnit }}</span>
+                    }
                   } @else {
-                    {{ p.stock | qty: p.saleUnit }}
+                    <span class="muted small">No controla</span>
                   }
-                } @else {
-                  <span class="muted small">No controla</span>
-                }
-              </td>
-              <td class="right">
-                <button type="button" class="btn btn-sm" data-tour="products-stock" (click)="$event.stopPropagation(); stockOf.set(p)" title="Movimientos de stock">
-                  <app-icon name="boxes" [size]="16" /> Stock
-                </button>
+                  <button type="button" class="pill sm" data-tour="products-stock" (click)="$event.stopPropagation(); stockOf.set(p)" title="Movimientos de stock">
+                    <app-icon name="boxes" [size]="15" /> Stock
+                  </button>
+                </div>
               </td>
             </tr>
           } @empty {
             <tr>
-              <td [attr.colspan]="auth.isAdmin() ? 7 : 5">
-                <div class="empty">
-                  <div class="empty-icon">📦</div>
+              <td [attr.colspan]="auth.isAdmin() ? 6 : 4">
+                <div class="state-empty">
+                  <app-icon name="package" [size]="38" [stroke]="1.5" />
                   No hay productos con esos filtros.
                 </div>
               </td>
@@ -145,7 +156,7 @@
         </tbody>
       </table>
     </div>
-  </div>
+  </section>
   <p class="muted small">{{ rows().length }} producto{{ rows().length === 1 ? '' : 's' }}</p>
 </div>
 
